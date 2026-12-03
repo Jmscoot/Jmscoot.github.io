@@ -16,11 +16,11 @@ mermaid: true
 
 - DC 브러시 모터 + 엔코더 + 피드백 제어기 → 서보
 
-![DC 모터 + 엔코더 서보 예시](/assets/img/posts/servo/dc_servo.png)
+![DC 모터 + 엔코더 서보 예시](/assets/img/servo/dc_servo.png)
 
 - PMSM(영구자석 동기모터) + 엔코더 + 서보 드라이브 → 서보 (산업용 "AC 서보"의 대부분)
 
-![PMSM + 엔코더 + 서보 드라이브 예시](/assets/img/posts/servo/servo_pmsm_drive.png)
+![PMSM + 엔코더 + 서보 드라이브 예시](/assets/img/servo/servo_pmsm_drive.png)
 
 - 같은 PMSM이라도 센서 없이 V/f로 그냥 돌리면 → 서보 아님
 
