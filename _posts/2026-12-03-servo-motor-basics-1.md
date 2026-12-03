@@ -151,7 +151,7 @@ flowchart LR
 피드백은 오차가 생긴 뒤에야 반응한다. 궤적을 미리 알고 있다면 아래 두 항을 더해 추종 오차를 크게 줄일 수 있고, 피드백은 모델 오차와 외란만 담당하게 된다.
 
 $$
-\omega^{*}_{ff} = \frac{d\theta^{*}}{dt}, \qquad i^{*}_{ff} = \frac{J}{K_t}\frac{d^{2}\theta^{*}}{dt^{2}}
+\omega_{ff}^{\ast} = \frac{d\theta^{\ast}}{dt}, \qquad i_{ff}^{\ast} = \frac{J}{K_t}\frac{d^{2}\theta^{\ast}}{dt^{2}}
 $$
 
 ## 6. 서보 드라이브의 운전 모드
