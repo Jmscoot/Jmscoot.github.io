@@ -7,13 +7,13 @@ tags: [git, push, pull, merge, rebase, troubleshooting]
 
 ## 개요
 
-로컬에서, 잘못 올린 post를 삭제하고 원격에 했으나 GitHub 웹에서는 로컬에 없는 servo 포스트/이미지를 업로드해 둔 상태.
+로컬에서는 잘못 올린 post를 삭제하고 원격에 push를 하고, GitHub 웹에서는 로컬에 없는 servo 포스트/이미지를 업로드해 둔 상태.
 
 그 결과 push 거부 문제가 발생했다.
 
 ---
 
-## 1. 문제 발생 : push 거부 (원격에 로컬에 없는 커밋 존재)
+## 1. 문제 발생1 : push 거부 (원격에 로컬에 없는 커밋 존재)
 
 ### 상황
 
@@ -39,11 +39,11 @@ rejected : 원격 main의 끝 커밋이 내 브랜치의 조상이 아님
 로컬/원격 브랜치가 갈라진(diverged) 상태일 가능성 존재
 
 ```
-        A (로컬: post 삭제 커밋)
+        A (로컬: bt_speaker.md 삭제 커밋)
        /
   ── O
        \
-        B1 ─ … ─ B6 (원격: GitHub 웹 업로드)
+        B1 ─ … ─ B6 (원격: GitHub 웹에서 servo 포스트·이미지 업로드)
 ```
 
 ### 확인 방법
@@ -56,7 +56,7 @@ git diff --stat HEAD...origin/main # 원격이 diverged 이후 그 커밋들이 
 
 ---
 
-## 2. 문제 발생 1 : pull 거부 (unstaged changes)
+## 2. 문제 발생2 : pull 거부 (unstaged changes)
 
 ### 상황
 
@@ -113,7 +113,7 @@ git commit -m "..."
 
 ---
 
-## 3. 문제 발생 2 : 대소문자만 다른 중복 파일 (Windows)
+## 3. 문제 발생3 : 대소문자만 다른 중복 파일 (Windows)
 
 ### 상황
 
@@ -220,7 +220,7 @@ merge                              rebase
 TODO:
 
 - git 명령은 레포 루트에서 실행 (`git add -A`)
-- 작업 시작 전 `git pull --rebase` 먼저
+- 작업 시작 전 `git pull --rebase` 먼저 ==> 로컬을 원격의 최신 상태로 업데이트 하기 위함
 - `git config --global pull.rebase true`
 - 대소문자만 바꾸는 이름 변경은 탐색기 대신 `git mv`
 - GitHub 웹 업로드 때 생긴 폴더 생성용 `test` 파일 정리
