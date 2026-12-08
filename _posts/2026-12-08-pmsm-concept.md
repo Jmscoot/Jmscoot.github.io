@@ -133,7 +133,7 @@ $$
 | 전류 지령 | $$i_d = 0$$, 토크는 $$i_q$$로만 | 음의 $$i_d$$ 활용 (MTPA, 약계자) |
 | 주 용도 | 서보, 짐벌, 정밀 위치 제어 | EV 구동, 고속·고출력 |
 
-![SPMSM과 IPMSM의 회전자 구조](assets/img/posts/pmsm/pmsm-spm-vs-ipm.png)
+![SPMSM과 IPMSM의 회전자 구조](assets/img/pmsm/pmsm-spm-vs-ipm.png)
 _SPMSM은 d축과 q축 자속이 모두 자석(투자율이 공기와 비슷함)을 지나므로 두 인덕턴스가 거의 같다. IPMSM은 q축 자속이 자석 사이의 철심으로 지나가 자기저항이 작아서 q축 인덕턴스가 더 크다._
 
 SPMSM은 $$i_d = 0$$ 으로 두면 토크가 다음과 같이 된다.
