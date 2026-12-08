@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4상한 운전 데모</title>
+<style>
+:root{--bg:#ffffff;--ink:#1f2328;--mute:#6b7280;--line:#d0d7de;--mot:#c0392b;--gen:#2c6fbb;--motbg:#fbe3e2;--genbg:#e1ecf8;--road:#3f4650;--car:#4b5563;--acc:#8e44ad;--panel:#f6f8fa}
+:root.dark{--bg:#1b1b1e;--ink:#e6e6e6;--mute:#9aa0a6;--line:#3a3d42;--motbg:#3a2220;--genbg:#1d2a3a;--road:#2a2e34;--car:#9aa3af;--panel:#24262a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,"Noto Sans KR","Malgun Gothic",sans-serif}
+.wrap{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:14px;padding:10px}
+@media(max-width:620px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.plane{position:relative;aspect-ratio:1;touch-action:none;user-select:none;cursor:crosshair}
+.plane svg,.scene svg{width:100%;height:100%;display:block}
+.right{display:flex;flex-direction:column;gap:10px}
+.scene{aspect-ratio:600/236;border-radius:8px;overflow:hidden;background:var(--panel)}
+.info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.card{background:var(--panel);border-radius:8px;padding:8px 10px}
+.card b{display:block;font-size:12px;color:var(--mute);font-weight:500}
+.card span{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-size:13px;min-height:36px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible{outline:2px solid var(--gen);outline-offset:2px}
+.hint{font-size:12px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="plane" id="plane" tabindex="0" aria-label="토크-속도 평면. 점을 드래그하거나 방향키로 움직인다.">
+    <svg id="ps" viewBox="0 0 300 300"></svg>
+  </div>
+  <div class="right">
+    <div class="scene"><svg id="ss" viewBox="0 0 600 236"></svg></div>
+    <div class="info">
+      <div class="card"><b>상한</b><span id="iq">1상한</span></div>
+      <div class="card"><b>운전 상태</b><span id="im">역행</span></div>
+      <div class="card"><b>기계 출력 P = T·ω</b><span id="ip">0</span></div>
+    </div>
+    <div class="bar">
+      <button id="play" aria-pressed="false">▶ 방향 전환 자동 재생</button>
+      <button id="reset">원점으로</button>
+      <span class="hint">왼쪽 평면의 점을 드래그해 보세요. 동손은 무시한 이상적인 모델입니다.</span>
+    </div>
+  </div>
+</div>
+<script>
+{
+// ---------- theme (follows Chirpy's data-mode when embedded, else OS setting) ----------
+function applyTheme(){
+  let dark=matchMedia('(prefers-color-scheme: dark)').matches;
+  try{const m=parent.document.documentElement.getAttribute('data-mode'); if(m==='dark')dark=true; if(m==='light')dark=false;}catch(e){}
+  document.documentElement.classList.toggle('dark',dark);
+}
+applyTheme();
+try{new MutationObserver(applyTheme).observe(parent.document.documentElement,{attributes:true,attributeFilter:['data-mode']});}catch(e){}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
+
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+// ---------- state ----------
+const B=0.35, J=1;            // friction coefficient, inertia (normalized)
+let T=0.6, W=0.5;             // torque, speed in [-1,1]
+let road=0, wheel=0, playing=false;
+
+// ---------- T-ω plane ----------
+const ps=document.getElementById('ps'), C=150, S=130;
+const qb=[[C,C-S,S,S,'motbg'],[C-S,C-S,S,S,'genbg'],[C-S,C,S,S,'motbg'],[C,C,S,S,'genbg']].map(([x,y,w,h,c])=>el('rect',{x,y,width:w,height:h},ps));
+const qlab=[['1상한',C+S/2,C-S+22,'mot'],['2상한',C-S/2,C-S+22,'gen'],['3상한',C-S/2,C+S-12,'mot'],['4상한',C+S/2,C+S-12,'gen']]
+  .map(([t,x,y,c])=>{const e=el('text',{x,y,'text-anchor':'middle','font-size':14,'font-weight':700},ps);e.textContent=t;e.dataset.c=c;return e});
+const sub=[['역행',C+S/2,C-S+40],['회생',C-S/2,C-S+40],['역행',C-S/2,C+S-30],['회생',C+S/2,C+S-30]]
+  .map(([t,x,y])=>{const e=el('text',{x,y,'text-anchor':'middle','font-size':11},ps);e.textContent=t;return e});
+const ax1=el('line',{x1:C-S-8,y1:C,x2:C+S+8,y2:C,'stroke-width':1.5},ps), ax2=el('line',{x1:C,y1:C+S+8,x2:C,y2:C-S-8,'stroke-width':1.5},ps);
+const axT=el('text',{x:C+S+6,y:C-6,'text-anchor':'end','font-size':12},ps); axT.textContent='토크 Tₑ';
+const axW=el('text',{x:C+6,y:C-S-2,'font-size':12},ps); axW.textContent='속도 ω';
+const trail=el('polyline',{fill:'none','stroke-width':1.5,'stroke-dasharray':'3 3',opacity:.7},ps);
+const dot=el('circle',{r:10,'stroke-width':3},ps);
+let trailPts=[];
+
+function toXY(t,w){return[C+t*S,C-w*S]}
+function fromXY(x,y){return[Math.max(-1,Math.min(1,(x-C)/S)),Math.max(-1,Math.min(1,(C-y)/S))]}
+
+// drag
+const plane=document.getElementById('plane'); let drag=false;
+function setFromEvent(e){const r=ps.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*300,y=(e.clientY-r.top)/r.height*300;[T,W]=fromXY(x,y);stopPlay();}
+plane.addEventListener('pointerdown',e=>{drag=true;plane.setPointerCapture(e.pointerId);setFromEvent(e)});
+plane.addEventListener('pointermove',e=>{if(drag)setFromEvent(e)});
+plane.addEventListener('pointerup',()=>drag=false);
+plane.addEventListener('keydown',e=>{const d=.05;const k={ArrowRight:[d,0],ArrowLeft:[-d,0],ArrowUp:[0,d],ArrowDown:[0,-d]}[e.key];if(!k)return;e.preventDefault();T=Math.max(-1,Math.min(1,T+k[0]));W=Math.max(-1,Math.min(1,W+k[1]));stopPlay()});
+
+// ---------- road scene ----------
+const ss=document.getElementById('ss');
+const sky=el('rect',{x:0,y:0,width:600,height:230},ss);
+const roadR=el('rect',{x:0,y:150,width:600,height:32},ss);
+const dashG=el('g',{},ss); const dashes=[];
+for(let i=0;i<12;i++)dashes.push(el('rect',{y:164,width:30,height:4,rx:2,fill:'#e5e7eb'},dashG));
+const carG=el('g',{transform:'translate(300,0)'},ss);
+const body=el('rect',{x:-70,y:108,width:140,height:34,rx:10},carG);
+const cab=el('path',{d:'M-42 108 L-28 82 L30 82 L46 108 Z'},carG);
+el('path',{d:'M-34 106 L-24 87 L26 87 L38 106 Z',fill:'#dbe4ee'},carG);
+el('circle',{cx:66,cy:120,r:4,fill:'#facc15'},carG);
+const wheels=[-44,44].map(x=>{const g=el('g',{transform:`translate(${x},146)`},carG);el('circle',{r:16,fill:'#111',stroke:'#fff','stroke-width':2},g);const sp=el('g',{},g);for(let a=0;a<3;a++)el('line',{x1:0,y1:-11,x2:0,y2:11,stroke:'#9ca3af','stroke-width':2.5,transform:`rotate(${a*60})`},sp);return sp});
+// arrows: velocity (top), torque (below body), acceleration (dashed)
+function mkArrow(dash){const g=el('g',{},ss);const ln=el('line',{'stroke-linecap':'round'},g);const hd=el('path',{},g);if(dash)ln.setAttribute('stroke-dasharray','6 5');const tx=el('text',{'font-size':13,'font-weight':700},g);return{g,ln,hd,tx}}
+const aV=mkArrow(false), aT=mkArrow(false), aA=mkArrow(true);
+function drawArrow(A,y,val,col,width,label){
+  const L=val*170, x0=300;
+  A.g.style.display=Math.abs(L)<4?'none':'';
+  A.ln.setAttribute('x1',x0);A.ln.setAttribute('x2',x0+L-Math.sign(L)*10);A.ln.setAttribute('y1',y);A.ln.setAttribute('y2',y);
+  A.ln.setAttribute('stroke',col);A.ln.setAttribute('stroke-width',width);
+  const s=Math.sign(L),hx=x0+L,hw=width*1.6+3;
+  A.hd.setAttribute('d',`M${hx} ${y} L${hx-s*14} ${y-hw} L${hx-s*14} ${y+hw} Z`);A.hd.setAttribute('fill',col);
+  A.tx.textContent=label;A.tx.setAttribute('fill',col);A.tx.setAttribute('y',y+4);
+  A.tx.setAttribute('x',s>0?hx+8:hx-8);A.tx.setAttribute('text-anchor',s>0?'start':'end');
+}
+
+// ---------- info ----------
+const iq=document.getElementById('iq'), im=document.getElementById('im'), ip=document.getElementById('ip');
+
+// ---------- autoplay: forward → brake → reverse → brake (J dω/dt = T − Bω) ----------
+// phases: [torque mode, end condition]  — torque 'hold' = just beat friction (cruise)
+const phases=[
+  {T:0.9,  done:()=>W>=0.75},                 // 1상한: 전진 가속
+  {T:'hold',dur:1.2},                          // 1상한: 전진 정속
+  {T:-0.9, done:()=>W<=0},                    // 2상한: 브레이크
+  {T:-0.9, done:()=>W<=-0.75},                // 3상한: 후진 가속
+  {T:'hold',dur:1.2},                          // 3상한: 후진 정속
+  {T:0.9,  done:()=>W>=0},                    // 4상한: 브레이크
+];
+let ph=0, phT=0;
+const playBtn=document.getElementById('play');
+function stopPlay(){playing=false;playBtn.setAttribute('aria-pressed','false');playBtn.textContent='▶ 방향 전환 자동 재생'}
+playBtn.addEventListener('click',()=>{if(playing){stopPlay();return}playing=true;ph=0;phT=0;T=0;W=0;trailPts=[];playBtn.setAttribute('aria-pressed','true');playBtn.textContent='■ 정지'});
+document.getElementById('reset').addEventListener('click',()=>{stopPlay();T=0;W=0;trailPts=[]});
+
+
+let last=performance.now();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(playing){
+    const P_=phases[ph]; phT+=dt;
+    T=P_.T==='hold'?B*W:P_.T;
+    W=Math.max(-1,Math.min(1,W+dt*(T-B*W)/J));
+    const end=P_.dur?phT>=P_.dur:P_.done();
+    if(end){ if(ph===2||ph===5)W=0; ph++; phT=0; if(ph>=phases.length){T=0;W=0;stopPlay()} }
+    trailPts.push(toXY(T,W).join(','));if(trailPts.length>600)trailPts.shift();
+  }
+  const a=(T-B*W)/J, P=T*W;
+  const motor=P>0.002, regen=P<-0.002;
+  const mot=css('--mot'), gen=css('--gen'), ink=css('--ink'), mute=css('--mute');
+  // plane colors
+  qb.forEach((r,i)=>r.setAttribute('fill',css(i%2?'--genbg':'--motbg')));
+  qlab.forEach(e=>e.setAttribute('fill',css(e.dataset.c==='mot'?'--mot':'--gen')));
+  sub.forEach(e=>e.setAttribute('fill',mute));
+  [ax1,ax2].forEach(e=>e.setAttribute('stroke',ink));axT.setAttribute('fill',ink);axW.setAttribute('fill',ink);
+  const [x,y]=toXY(T,W);dot.setAttribute('cx',x);dot.setAttribute('cy',y);
+  const col=regen?gen:motor?mot:mute;
+  dot.setAttribute('fill',col);dot.setAttribute('stroke',css('--bg'));
+  trail.setAttribute('points',trailPts.join(' '));trail.setAttribute('stroke',mute);
+  // scene
+  sky.setAttribute('fill',css('--panel'));roadR.setAttribute('fill',css('--road'));
+  body.setAttribute('fill',css('--car'));cab.setAttribute('fill',css('--car'));
+  if(!reduce){road=(road-W*260*dt)%60;wheel+=W*260*dt/16*57.3}
+  dashes.forEach((d,i)=>d.setAttribute('x',((i*60+road)%720+720)%720-60));
+  wheels.forEach(w=>w.setAttribute('transform',`rotate(${wheel})`));
+  drawArrow(aV,42,W,mute,3,'속도 ω');
+  drawArrow(aT,198,T,col,9,'토크 Tₑ');
+  drawArrow(aA,222,a*0.8,css('--acc'),3,'가속도 a');
+  // info
+  const q=Math.abs(T)<.02||Math.abs(W)<.02?'경계':T>=0?(W>=0?'1상한':'4상한'):(W>=0?'2상한':'3상한');
+  iq.textContent=q;iq.style.color=col;
+  im.textContent=regen?'회생제동 (모터 → 전원)':motor?'역행 (전원 → 모터)':'에너지 흐름 없음';im.style.color=col;
+  ip.textContent=(P>=0?'+':'')+P.toFixed(2);ip.style.color=col;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------- auto-size the iframe in the blog ----------
+function fit(){try{if(frameElement)frameElement.style.height=document.documentElement.scrollHeight+'px'}catch(e){}}
+new ResizeObserver(fit).observe(document.body);addEventListener('load',fit);
+}
+</script>
+</body>
+</html>
