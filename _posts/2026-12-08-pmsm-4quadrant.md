@@ -2,7 +2,7 @@
 layout: post
 title: "PMSM 개념 정리 (2) — 4상한 운전"
 date: 2026-12-08 14:30:00 +0900
-categories: [임베디드, 모터제어]
+categories: [임베디드, 모터]
 tags: [pmsm, foc, 4-quadrant, regeneration, motor-control]
 math: true
 ---
@@ -20,7 +20,7 @@ $$
 - \$$P_{mech} > 0$$ : 전기 에너지를 기계 에너지로 바꾼다. **역행(motoring)** 이다.
 - \$$P_{mech} < 0$$ : 회전 운동 에너지를 전기 에너지로 되돌린다. **회생제동(regenerative braking)** 이다. 모터가 발전기로 동작한다.
 
-![4상한 운전](/assets/img/posts/pmsm/pmsm-4quadrant.png)
+![4상한 운전](/assets/img/pmsm/pmsm-4quadrant.png)
 _자동차로 보면 회색 화살표는 차가 움직이는 방향(속도), 굵은 화살표는 모터가 미는 방향(토크)이다. 두 방향이 같으면 역행(빨강), 반대면 회생제동(파랑)이다._
 
 | 상한 | 토크 | 속도 | 운전 상태 | 에너지 흐름 |
@@ -34,7 +34,7 @@ _자동차로 보면 회색 화살표는 차가 움직이는 방향(속도), 굵
 
 정방향으로 돌다가 역방향으로 바꾸는 과정을 따라가면 네 상한을 차례로 지난다.
 
-![속도 반전 시 상한 변화](/assets/img/posts/pmsm/pmsm-4quadrant-reversal.png)
+![속도 반전 시 상한 변화](/assets/img/pmsm/pmsm-4quadrant-reversal.png)
 _자동차가 전진 가속·정속(1상한) → 브레이크(2상한) → 후진 가속·정속(3상한) → 브레이크(4상한)를 거쳐 멈추는 과정이다. 정속 구간에서는 마찰만 이기면 되므로 토크가 작다._
 
 여기서 중요한 점은 **감속 구간이 회생 구간**이라는 것이다. 속도는 아직 +인데 토크를 −로 걸어서 세우므로, 회전자의 운동 에너지가 전기 에너지로 바뀌어 DC 링크로 돌아온다.
@@ -43,7 +43,7 @@ _자동차가 전진 가속·정속(1상한) → 브레이크(2상한) → 후�
 
 왼쪽 평면의 점을 드래그하면 토크와 속도가 바뀌고, 오른쪽 자동차의 속도·토크·가속도 화살표와 에너지 흐름이 함께 바뀐다. **방향 전환 자동 재생**을 누르면 위 그림의 전진 → 브레이크 → 후진 → 브레이크 과정이 그대로 재생된다.
 
-<iframe src="{{ '/assets/html/pmsm/4quadrant-demo.html' | relative_url }}" title="4상한 운전 데모" width="100%" height="380" style="border:0;" loading="lazy"></iframe>
+<iframe src="{{ '/assets/img/pmsm/4quadrant-demo.html' | relative_url }}" title="4상한 운전 데모" width="100%" height="380" style="border:0;" loading="lazy"></iframe>
 
 가속도 화살표는 $$J\dot\omega = T_e - B\omega$$ 로 계산했다. 정속 구간에서는 토크가 마찰 $$B\omega$$ 와 같아서 가속도가 0이 된다. 데모는 동손을 무시한 이상적인 모델이므로, 4절의 조건 2는 반영되어 있지 않다.
 
