@@ -2,7 +2,7 @@
 layout: post
 title: "PMSM 개념 정리 (1)"
 date: 2026-12-08 13:30:00 +0900
-categories: [임베디드, 모터제어]
+categories: [임베디드, 모터]
 tags: [pmsm, bldc, foc, motor-control]
 math: true
 ---
