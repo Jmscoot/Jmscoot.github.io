@@ -30,7 +30,7 @@ $$
 
 N-S 자석 한 쌍을 지나는 동안 전기적으로 한 주기(360°)가 돈다. 8극 모터에는 자석 쌍이 4개 있으므로, 회전자가 한 바퀴(기계각 360°) 돌면 전기각은 4주기(1440°)를 돈다.
 
-![8극 모터의 전기각과 기계각](/assets/img/posts/pmsm/pmsm-elec-mech-angle.png)
+![8극 모터의 전기각과 기계각](/assets/img/pmsm/pmsm-elec-mech-angle.png)
 _(a) 기계각 90° 동안 N-S 한 쌍을 지나며 전기각 360°가 된다. (b) 기계각 한 바퀴 동안 전기각은 4주기를 돈다._
 
 | 기계각 $$\theta_m$$ | 전기각 $$\theta_e = 4\theta_m$$ | 전기각 (0~360°로 정규화) |
@@ -133,7 +133,7 @@ $$
 | 전류 지령 | $$i_d = 0$$, 토크는 $$i_q$$로만 | 음의 $$i_d$$ 활용 (MTPA, 약계자) |
 | 주 용도 | 서보, 짐벌, 정밀 위치 제어 | EV 구동, 고속·고출력 |
 
-![SPMSM과 IPMSM의 회전자 구조](/assets/img/posts/pmsm/pmsm-spm-vs-ipm.png)
+![SPMSM과 IPMSM의 회전자 구조](/assets/img/pmsm/pmsm-spm-vs-ipm.png)
 _SPMSM은 d축과 q축 자속이 모두 자석(투자율이 공기와 비슷함)을 지나므로 두 인덕턴스가 거의 같다. IPMSM은 q축 자속이 자석 사이의 철심으로 지나가 자기저항이 작아서 q축 인덕턴스가 더 크다._
 
 SPMSM은 $$i_d = 0$$ 으로 두면 토크가 다음과 같이 된다.
@@ -146,7 +146,7 @@ $$
 
 ## 5. FOC 흐름 요약
 
-![FOC 블록 다이어그램](/assets/img/posts/pmsm/pmsm-foc-block.png)
+![FOC 블록 다이어그램](/assets/img/pmsm/pmsm-foc-block.png)
 _파란 블록은 MCU에서 계산하는 부분이다. 초록 선은 전류 피드백, 보라 선은 엔코더에서 구한 전기각, 회색 선은 속도 피드백이다._
 
 1. 상전류를 측정한다 (2상만 측정하고 \$$i_c = -i_a - i_b$$ 로 계산).
