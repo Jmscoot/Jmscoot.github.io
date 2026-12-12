@@ -51,7 +51,7 @@ line(vx,cx-1.2*R*Math.cos(A240),cy+1.2*R*Math.sin(A240),cx+1.2*R*Math.cos(A240),
 txt(vx,'c축 (240°)',cx+1.15*R*Math.cos(A240)-6,cy-1.15*R*Math.sin(A240)+14,CC);
 txt(vx,'c축 반대 (60°)',cx+1.15*R*Math.cos(A60)+8,cy-1.15*R*Math.sin(A60)-10,TS);
 const ex=cx+fc*R*Math.cos(A240),ey=cy-fc*R*Math.sin(A240);const pd=fc*Math.cos(A240);const px=cx+pd*R;
-line(vx,ex,ey,px,cy,PR,1,[3,3]);arrow(vx,cx,cy,px,cy,PR,4);arrow(vx,cx,cy,ex,ey,CC,3);
+line(vx,ex,ey,px,cy,PR,1,[3,3]);arrow(vx,cx,cy,px,cy,PR,4);arrow(vx,cx,cy,ex,ey,CC,3);if(Math.abs(fc)>0.05){const ua=fc>=0?A240:A60,nx=-Math.sin(ua),ny=Math.cos(ua),lx=cx+(Math.abs(fc)*0.6*Math.cos(ua)+0.13*nx)*R,ly=cy-(Math.abs(fc)*0.6*Math.sin(ua)+0.13*ny)*R;vx.fillStyle=CC;vx.textAlign='center';vx.textBaseline='middle';vx.font='italic 15px serif';vx.fillText('f',lx-3,ly);vx.font='italic 11px serif';vx.fillText('c',lx+4,ly+5)}
 const ang=fc>=0?A240:A60;if(Math.abs(fc)>0.05){vx.strokeStyle=TP;vx.lineWidth=1;vx.beginPath();vx.arc(cx,cy,R*0.18,-ang,0);vx.stroke();txt(vx,fc>=0?'240°':'60°',cx+R*0.3*Math.cos(ang/2),cy-R*0.3*Math.sin(ang/2)-(fc>=0?0:0),TP)}
 txt(vx,'dˢ 성분 '+pd.toFixed(2),px,cy+(pd>=0?-14:-14),PR);
 const f=v=>v.toFixed(2);
