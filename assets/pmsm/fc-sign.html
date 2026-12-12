@@ -48,12 +48,13 @@ function draw(fc){const W=fit(vc,vx,300),H=300,cx=W/2,cy=H/2,R=Math.min(W,H)*0.3
 vx.strokeStyle=BD;vx.lineWidth=0.5;vx.beginPath();vx.arc(cx,cy,R,0,2*Math.PI);vx.stroke();
 line(vx,cx-1.25*R,cy,cx+1.25*R,cy,DD,1.2);txt(vx,'dˢ축 (0°)',cx+1.25*R,cy+14,DD,'right');
 line(vx,cx-1.2*R*Math.cos(A240),cy+1.2*R*Math.sin(A240),cx+1.2*R*Math.cos(A240),cy-1.2*R*Math.sin(A240),CC,1,[3,4]);
+{const tx=cx+1.2*R*Math.cos(A240),ty=cy-1.2*R*Math.sin(A240),a=Math.atan2(ty-cy,tx-cx),h=11;vx.fillStyle=CC;vx.beginPath();vx.moveTo(tx,ty);vx.lineTo(tx-h*Math.cos(a-0.38),ty-h*Math.sin(a-0.38));vx.lineTo(tx-h*Math.cos(a+0.38),ty-h*Math.sin(a+0.38));vx.closePath();vx.fill();line(vx,cx,cy,tx,ty,CC,1.6,[3,4])}
 txt(vx,'c축 (240°)',cx+1.15*R*Math.cos(A240)-6,cy-1.15*R*Math.sin(A240)+14,CC);
 txt(vx,'c축 반대 (60°)',cx+1.15*R*Math.cos(A60)+8,cy-1.15*R*Math.sin(A60)-10,TS);
 const ex=cx+fc*R*Math.cos(A240),ey=cy-fc*R*Math.sin(A240);const pd=fc*Math.cos(A240);const px=cx+pd*R;
 line(vx,ex,ey,px,cy,PR,1,[3,3]);arrow(vx,cx,cy,px,cy,PR,4);arrow(vx,cx,cy,ex,ey,CC,3);if(Math.abs(fc)>0.05){const ua=fc>=0?A240:A60,nx=-Math.sin(ua),ny=Math.cos(ua),lx=cx+(Math.abs(fc)*0.6*Math.cos(ua)+0.13*nx)*R,ly=cy-(Math.abs(fc)*0.6*Math.sin(ua)+0.13*ny)*R;vx.fillStyle=CC;vx.textAlign='center';vx.textBaseline='middle';vx.font='italic 15px serif';vx.fillText('f',lx-3,ly);vx.font='italic 11px serif';vx.fillText('c',lx+4,ly+5)}
 const ang=fc>=0?A240:A60;if(Math.abs(fc)>0.05){vx.strokeStyle=TP;vx.lineWidth=1;vx.beginPath();vx.arc(cx,cy,R*0.18,-ang,0);vx.stroke();txt(vx,fc>=0?'240°':'60°',cx+R*0.3*Math.cos(ang/2),cy-R*0.3*Math.sin(ang/2)-(fc>=0?0:0),TP)}
-txt(vx,'dˢ 성분 '+pd.toFixed(2),px,cy+(pd>=0?-14:-14),PR);
+txt(vx,'dˢ 성분 '+pd.toFixed(2),px,cy+16,PR);
 const f=v=>v.toFixed(2);
 $('m1').innerHTML='f<sub>c</sub> · cos 240°<br>= ('+f(fc)+') × (−0.50)<br><span class="big">= '+f(pd)+'</span>';
 $('m2').innerHTML='|f<sub>c</sub>| · cos('+(fc>=0?'240°':'60°')+')<br>= '+f(Math.abs(fc))+' × ('+(fc>=0?'−0.50':'+0.50')+')<br><span class="big">= '+f(Math.abs(fc)*Math.cos(ang))+'</span>';
