@@ -107,11 +107,11 @@ $$
    - 좌표축 : 고정된 직교 2축(α, β) → 회전자와 같이 도는 직교 2축(d, q)
    - 신호 : 2상 교류 → 직류 (정상상태 기준)
 
-<iframe src="/assets/pmsm/torque-cross.html" width="100%" height="640" style="border:0;" loading="lazy" title="토크 = 자속 × 전류 애니메이션"></iframe>
+<iframe src="/assets/pmsm/clarke-park-pipeline.html" width="100%" height="820" style="border:0;" loading="lazy" title="Clarke → Park 단계별 애니메이션"></iframe>
 
-- 초록 화살표 ψ는 회전자 자석의 자속이고, 회전자와 함께 돈다. d축은 항상 ψ 방향이다.
-- 전류 벡터 i를 ψ와 **평행한 성분 $i_d$**와 **수직한 성분 $i_q$**로 나누면, 토크 막대는 $i_q$만 따라 움직인다.
-- **γ 자동 스윕**을 누르면 토크가 $\sin\gamma$ 모양으로 변하는 것을 볼 수 있다. γ = ±90°에서 최대, 0°·180°에서 0이다.
+- **①→②** : Clarke 변환은 축을 고정한 채 3축을 직교 2축으로 바꾼다. 값의 개수만 3개 → 2개로 줄고, $i_\alpha, i_\beta$는 여전히 출렁이는 교류다.
+- **②→③** : Park 변환은 좌표축을 회전자 각 θ만큼 돌린다. 축이 전류 벡터와 같은 속도로 돌기 때문에 $i_d, i_q$는 평평한 직류가 된다.
+- **전류각 γ**를 바꾸면 ③의 $i_d, i_q$ 높이만 바뀐다. 90°면 $i_d=0$이고 전류 전부가 $i_q$(토크)가 된다.
 
 ---
 

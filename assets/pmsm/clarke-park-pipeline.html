@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarke → Park 단계별 애니메이션</title>
+<style>
+:root{--tp:#1f1f1f;--ts:#666;--bd:#c8c8c8;--bg:#ffffff;--card:#f2f2f2;--acc:#ece9fb}
+@media (prefers-color-scheme: dark){:root{--tp:#ececec;--ts:#a0a0a0;--bd:#555;--bg:#1b1b1e;--card:#2a2a2e;--acc:#2e2b45}}
+body{margin:0;padding:12px;font-family:-apple-system,"Segoe UI","Noto Sans KR",sans-serif;background:var(--bg);color:var(--tp)}
+.wrap{max-width:720px;margin:0 auto}
+.row{display:flex;align-items:center;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.lab{font-size:13px;color:var(--ts);min-width:64px}
+.val{font-size:13px;font-weight:500;min-width:44px;text-align:right}
+button{font:inherit;font-size:13px;color:var(--tp);background:transparent;border:1px solid var(--bd);border-radius:8px;padding:6px 12px;cursor:pointer}
+.stage{font-size:13px;font-weight:600;margin:6px 0 2px}
+.step{font-size:13px;background:var(--acc);border-radius:8px;padding:6px 10px;margin:6px 0;text-align:center}
+input[type=range]{flex:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="row"><button id="play">일시정지</button></div>
+<div class="row"><span class="lab">전류각 γ</span><input type="range" id="g" min="-180" max="180" step="1" value="90"><span class="val" id="gv">90°</span></div>
+<div class="row"><span class="lab">회전 속도</span><input type="range" id="sp" min="0.05" max="0.6" step="0.05" value="0.2"><span class="val" id="spv">0.20</span></div>
+
+<div class="stage">① 3상 abc — 120° 간격 고정 3축, 3상 교류</div>
+<canvas id="c1" style="width:100%;height:160px;display:block"></canvas>
+<div class="step">↓ Clarke 변환 : 3축 → 직교 2축 (축은 고정 그대로)</div>
+<div class="stage">② αβ — 고정된 직교 2축, 2상 교류</div>
+<canvas id="c2" style="width:100%;height:160px;display:block"></canvas>
+<div class="step">↓ Park 변환 : 고정 2축 → 회전자와 같이 도는 2축 (θ만큼 회전)</div>
+<div class="stage">③ dq — 회전자와 같이 도는 직교 2축, 직류</div>
+<canvas id="c3" style="width:100%;height:160px;display:block"></canvas>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const C={a:'#D85A30',b:'#BA7517',c:'#D4537E',al:'#7F77DD',be:'#534AB7',d:'#1D9E75',q:'#0F6E56'};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim()||'#888';
+let TP,TS,BD;function colors(){TP=css('--tp');TS=css('--ts');BD=css('--bd')}colors();
+let playing=true,th=0,last=performance.now(),hist=[];const N=260;
+function fit(c,h){const x=c.getContext('2d'),d=devicePixelRatio||1,w=c.clientWidth;c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);return[x,w]}
+function arrow(x,x0,y0,x1,y1,col,lw){x.strokeStyle=col;x.fillStyle=col;x.lineWidth=lw;x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y1);x.stroke();const L=Math.hypot(x1-x0,y1-y0);if(L<5)return;const a=Math.atan2(y1-y0,x1-x0),h=7;x.beginPath();x.moveTo(x1,y1);x.lineTo(x1-h*Math.cos(a-0.4),y1-h*Math.sin(a-0.4));x.lineTo(x1-h*Math.cos(a+0.4),y1-h*Math.sin(a+0.4));x.closePath();x.fill()}
+function line(x,x0,y0,x1,y1,col,lw,dash){x.strokeStyle=col;x.lineWidth=lw;x.setLineDash(dash||[]);x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y1);x.stroke();x.setLineDash([])}
+function txt(x,s,px,py,col,al){x.fillStyle=col;x.font='11px sans-serif';x.textAlign=al||'center';x.textBaseline='middle';x.fillText(s,px,py)}
+function calc(){const g=$('g').value*Math.PI/180,e=th+g;const ia=Math.cos(e),ib=Math.cos(e-2*Math.PI/3),ic=Math.cos(e+2*Math.PI/3);const al=(2/3)*(ia-ib/2-ic/2),be=(ib-ic)/Math.sqrt(3);const d=al*Math.cos(th)+be*Math.sin(th),q=-al*Math.sin(th)+be*Math.cos(th);return{ia,ib,ic,al,be,d,q}}
+function panel(canvas,drawVec,keys,tag){const[x,W]=fit(canvas,160);x.clearRect(0,0,W,160);const S=150,cx=S/2+4,cy=80,R=50;
+x.strokeStyle=BD;x.lineWidth=0.5;x.beginPath();x.arc(cx,cy,R,0,2*Math.PI);x.stroke();drawVec(x,cx,cy,R);
+const x0=S+18,x1=W-10,mid=80,A=52;line(x,x0,mid,x1,mid,BD,0.5);txt(x,tag,x0,12,TS,'left');
+keys.forEach(([k,col,lab])=>{x.strokeStyle=col;x.lineWidth=2;x.beginPath();hist.forEach((h,j)=>{const px=x1-(hist.length-1-j)*((x1-x0)/N),py=mid-h[k]*A;j?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();if(hist.length){const v=hist[hist.length-1][k];txt(x,lab,x1-2,mid-v*A-9,col,'right')}})}
+function draw(){const s=calc();
+panel($('c1'),(x,cx,cy,R)=>{[['a',0,s.ia],['b',2*Math.PI/3,s.ib],['c',4*Math.PI/3,s.ic]].forEach(([n,a,v])=>{line(x,cx-1.15*R*Math.cos(a),cy+1.15*R*Math.sin(a),cx+1.15*R*Math.cos(a),cy-1.15*R*Math.sin(a),C[n],0.8,[2,3]);txt(x,n,cx+1.3*R*Math.cos(a),cy-1.3*R*Math.sin(a),C[n]);arrow(x,cx,cy,cx+v*R*Math.cos(a),cy-v*R*Math.sin(a),C[n],2.5)})},[['ia',C.a,'i_a'],['ib',C.b,'i_b'],['ic',C.c,'i_c']],'3상 교류 (각 상 값)');
+panel($('c2'),(x,cx,cy,R)=>{line(x,cx-1.15*R,cy,cx+1.15*R,cy,C.al,0.8);line(x,cx,cy+1.15*R,cx,cy-1.15*R,C.be,0.8);txt(x,'α',cx+1.28*R,cy,C.al);txt(x,'β',cx,cy-1.28*R,C.be);
+const fx=cx+s.al*R,fy=cy-s.be*R;line(x,fx,fy,fx,cy,C.al,0.8,[2,2]);line(x,fx,fy,cx,fy,C.be,0.8,[2,2]);arrow(x,cx,cy,fx,cy,C.al,3);arrow(x,cx,cy,cx,fy,C.be,3);arrow(x,cx,cy,fx,fy,TP,1.8)},[['al',C.al,'i_α'],['be',C.be,'i_β']],'2상 교류 (축은 고정, 값이 출렁임)');
+panel($('c3'),(x,cx,cy,R)=>{const dx=Math.cos(th),dy=Math.sin(th);
+line(x,cx-1.15*R*dx,cy+1.15*R*dy,cx+1.15*R*dx,cy-1.15*R*dy,C.d,1.2);line(x,cx+1.15*R*dy,cy+1.15*R*dx,cx-1.15*R*dy,cy-1.15*R*dx,C.q,1.2);
+txt(x,'d',cx+1.3*R*dx,cy-1.3*R*dy,C.d);txt(x,'q',cx-1.3*R*dy,cy-1.3*R*dx,C.q);
+const fx=cx+s.al*R,fy=cy-s.be*R,pdx=cx+s.d*R*dx,pdy=cy-s.d*R*dy,pqx=cx-s.q*R*dy,pqy=cy-s.q*R*dx;
+line(x,fx,fy,pdx,pdy,C.d,0.8,[2,2]);line(x,fx,fy,pqx,pqy,C.q,0.8,[2,2]);arrow(x,cx,cy,pdx,pdy,C.d,3);arrow(x,cx,cy,pqx,pqy,C.q,3);arrow(x,cx,cy,fx,fy,TP,1.8);
+x.strokeStyle=TS;x.lineWidth=0.8;x.beginPath();x.arc(cx,cy,R*0.22,-th,0);x.stroke();txt(x,'θ',cx+R*0.36*Math.cos(th/2),cy-R*0.36*Math.sin(th/2),TS)},[['d',C.d,'i_d'],['q',C.q,'i_q']],'직류 (축이 전류와 같이 돌아서 값이 일정)')}
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(playing){th=(th+2*Math.PI*$('sp').value*dt)%(2*Math.PI);hist.push(calc());if(hist.length>N)hist.shift()}draw();requestAnimationFrame(frame)}
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'일시정지':'재생'};
+$('g').oninput=e=>{$('gv').textContent=e.target.value+'°'};
+$('sp').oninput=e=>{hist=[];$('spv').textContent=(+e.target.value).toFixed(2)};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',colors);
+(function(){const w=2*Math.PI*$('sp').value/60;const t0=th;for(let j=N;j>0;j--){th=t0-w*j;hist.push(calc())}th=t0})();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
