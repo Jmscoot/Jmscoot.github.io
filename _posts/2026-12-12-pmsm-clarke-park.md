@@ -84,7 +84,7 @@ $$
 ## 2. Clarke 변환 (abc → αβ, 정지 좌표계)
 
 세 상 벡터를 더한 합 벡터를 **고정된 직교 두 축** $\hat{\alpha} = (1,0)$, $\hat{\beta} = (0,1)$에 내적한다.
-(교재에 따라 α, β를 $d^s, q^s$로 표기한다.)
+(교재에 따라 α, β를 $d^s, q^s$로 표기하기도 한다.)
 
 $$
 f_\alpha = k\left[f_a(\hat{a}\cdot\hat{\alpha}) + f_b(\hat{b}\cdot\hat{\alpha}) + f_c(\hat{c}\cdot\hat{\alpha})\right]
