@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>f_c 부호와 축 각도 애니메이션</title>
+<style>
+:root{--tp:#1f1f1f;--ts:#666;--bd:#c8c8c8;--bg:#ffffff;--card:#f2f2f2}
+@media (prefers-color-scheme: dark){:root{--tp:#ececec;--ts:#a0a0a0;--bd:#555;--bg:#1b1b1e;--card:#2a2a2e}}
+body{margin:0;padding:12px;font-family:-apple-system,"Segoe UI","Noto Sans KR",sans-serif;background:var(--bg);color:var(--tp)}
+.wrap{max-width:720px;margin:0 auto}
+.row{display:flex;align-items:center;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.lab{font-size:13px;color:var(--ts);min-width:64px}
+.val{font-size:13px;font-weight:500;min-width:48px;text-align:right}
+button{font:inherit;font-size:13px;color:var(--tp);background:transparent;border:1px solid var(--bd);border-radius:8px;padding:6px 12px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.m{background:var(--card);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.6}
+.m b{font-weight:600}
+.big{font-size:15px;font-weight:600}
+input[type=range]{flex:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="row"><button id="play">일시정지</button><span style="font-size:13px;color:var(--ts)">정지한 상태에서 슬라이더로 f<sub>c</sub> 값을 직접 바꿀 수 있습니다.</span></div>
+<div class="row"><span class="lab">f<sub>c</sub> 값</span><input type="range" id="fc" min="-1" max="1" step="0.01" value="0"><span class="val" id="fcv">0.00</span></div>
+<canvas id="vec" style="width:100%;height:300px;display:block"></canvas>
+<div class="grid">
+<div class="m"><b>방법 1: 축 각도 240° + 부호째</b><br><span id="m1"></span></div>
+<div class="m"><b>방법 2: 화살표 각도 + 크기 |f<sub>c</sub>|</b><br><span id="m2"></span></div>
+</div>
+<div class="m" id="note"></div>
+<canvas id="wave" style="width:100%;height:120px;display:block"></canvas>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const CC='#D4537E',DD='#7F77DD',PR='#1D9E75';
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim()||'#888';
+let TP,TS,BD;function colors(){TP=css('--tp');TS=css('--ts');BD=css('--bd')}colors();
+let playing=true,wt=0,last=performance.now();
+const vc=$('vec'),vx=vc.getContext('2d'),wc=$('wave'),wx=wc.getContext('2d');
+function fit(c,x,h){const d=devicePixelRatio||1,w=c.clientWidth;c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);return w}
+function arrow(x,x0,y0,x1,y1,col,lw){x.strokeStyle=col;x.fillStyle=col;x.lineWidth=lw;x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y1);x.stroke();const L=Math.hypot(x1-x0,y1-y0);if(L<6)return;const a=Math.atan2(y1-y0,x1-x0),h=9;x.beginPath();x.moveTo(x1,y1);x.lineTo(x1-h*Math.cos(a-0.4),y1-h*Math.sin(a-0.4));x.lineTo(x1-h*Math.cos(a+0.4),y1-h*Math.sin(a+0.4));x.closePath();x.fill()}
+function line(x,x0,y0,x1,y1,col,lw,dash){x.strokeStyle=col;x.lineWidth=lw;x.setLineDash(dash||[]);x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y1);x.stroke();x.setLineDash([])}
+function txt(x,s,px,py,col,al){x.fillStyle=col;x.font='12px sans-serif';x.textAlign=al||'center';x.textBaseline='middle';x.fillText(s,px,py)}
+const A240=4*Math.PI/3,A60=Math.PI/3;
+function draw(fc){const W=fit(vc,vx,300),H=300,cx=W/2,cy=H/2,R=Math.min(W,H)*0.38;vx.clearRect(0,0,W,H);
+vx.strokeStyle=BD;vx.lineWidth=0.5;vx.beginPath();vx.arc(cx,cy,R,0,2*Math.PI);vx.stroke();
+line(vx,cx-1.25*R,cy,cx+1.25*R,cy,DD,1.2);txt(vx,'dˢ축 (0°)',cx+1.25*R,cy+14,DD,'right');
+line(vx,cx-1.2*R*Math.cos(A240),cy+1.2*R*Math.sin(A240),cx+1.2*R*Math.cos(A240),cy-1.2*R*Math.sin(A240),CC,1,[3,4]);
+txt(vx,'c축 (240°)',cx+1.15*R*Math.cos(A240)-6,cy-1.15*R*Math.sin(A240)+14,CC);
+txt(vx,'c축 반대 (60°)',cx+1.15*R*Math.cos(A60)+8,cy-1.15*R*Math.sin(A60)-10,TS);
+const ex=cx+fc*R*Math.cos(A240),ey=cy-fc*R*Math.sin(A240);const pd=fc*Math.cos(A240);const px=cx+pd*R;
+line(vx,ex,ey,px,cy,PR,1,[3,3]);arrow(vx,cx,cy,px,cy,PR,4);arrow(vx,cx,cy,ex,ey,CC,3);
+const ang=fc>=0?A240:A60;if(Math.abs(fc)>0.05){vx.strokeStyle=TP;vx.lineWidth=1;vx.beginPath();vx.arc(cx,cy,R*0.18,-ang,0);vx.stroke();txt(vx,fc>=0?'240°':'60°',cx+R*0.3*Math.cos(ang/2),cy-R*0.3*Math.sin(ang/2)-(fc>=0?0:0),TP)}
+txt(vx,'dˢ 성분 '+pd.toFixed(2),px,cy+(pd>=0?-14:-14),PR);
+const f=v=>v.toFixed(2);
+$('m1').innerHTML='f<sub>c</sub> · cos 240°<br>= ('+f(fc)+') × (−0.50)<br><span class="big">= '+f(pd)+'</span>';
+$('m2').innerHTML='|f<sub>c</sub>| · cos('+(fc>=0?'240°':'60°')+')<br>= '+f(Math.abs(fc))+' × ('+(fc>=0?'−0.50':'+0.50')+')<br><span class="big">= '+f(Math.abs(fc)*Math.cos(ang))+'</span>';
+$('note').innerHTML=fc>=0.005?'f<sub>c</sub> &gt; 0 : 화살표가 c축 방향(240°)을 향합니다. 두 방법 모두 240°를 씁니다.':(fc<=-0.005?'f<sub>c</sub> &lt; 0 : 화살표가 뒤집혀 60° 방향을 향합니다. 방법 2는 각도를 60°로 <b>바꿔야</b> 하지만, 방법 1은 <b>그대로 240°</b>입니다.':'f<sub>c</sub> = 0 : 화살표 길이가 0입니다.');
+const Ww=fit(wc,wx,120),Hw=120,m=8,mid=Hw/2+6,A=Hw*0.34,xr=Ww-m-20;wx.clearRect(0,0,Ww,Hw);line(wx,m,mid,xr,mid,BD,0.5);txt(wx,'f_c(t) — 위: 양수(240°), 아래: 음수(60°)',m,10,TS,'left');
+if(playing){wx.strokeStyle=CC;wx.lineWidth=2;wx.beginPath();for(let i=0;i<=200;i++){const t=wt-4*Math.PI+i*4*Math.PI/200,x=m+(xr-m)*i/200,y=mid-Math.cos(t-A240)*A;i?wx.lineTo(x,y):wx.moveTo(x,y)}wx.stroke()}
+wx.fillStyle=CC;wx.beginPath();wx.arc(xr,mid-fc*A,5,0,2*Math.PI);wx.fill();line(wx,xr,mid-A-6,xr,mid+A+6,TS,1,[3,3])}
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;let fc;if(playing){wt+=2*Math.PI*0.2*dt;fc=Math.cos(wt-A240);$('fc').value=fc.toFixed(2);$('fcv').textContent=fc.toFixed(2)}else fc=+$('fc').value;draw(fc);requestAnimationFrame(frame)}
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'일시정지':'재생'};
+$('fc').oninput=e=>{playing=false;$('play').textContent='재생';$('fcv').textContent=(+e.target.value).toFixed(2)};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',colors);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
