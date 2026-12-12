@@ -1,0 +1,232 @@
+---
+layout: post
+title: "PMSM 개념 정리 (3) Clarke 변환과 Park 변환"
+date: 2026-12-12 19:00:00 +0900
+categories: [임베디드, 모터]
+tags: [pmsm, foc, clarke, park, 좌표변환, 모터제어]
+math: true
+---
+
+FOC(Field Oriented Control)의 핵심인 두 좌표 변환, **Clarke 변환(abc → αβ)**과 **Park 변환(αβ → dq)**을 정리한다.
+둘 다 결국 **"벡터를 원하는 축 방향 단위벡터와 내적하는 것"**이라는 한 가지 아이디어로 설명된다.
+
+---
+
+## 0. 왜 좌표 변환이 필요한가
+
+PMSM의 토크는 회전자 자속 $\vec{\psi}$와 고정자 전류 $\vec{i}$의 **외적**에 비례한다.
+
+$$
+\vec{T} \propto \vec{\psi} \times \vec{i}, \qquad |\vec{T}| \propto |\psi|\,|i|\sin\theta
+$$
+
+회전자 자속 방향을 d축, 그와 직교하는 방향을 q축으로 잡으면 외적이 $\psi_f\, i_q$ 하나로 정리된다.
+
+$$
+T = \frac{3}{2}\,p\,\psi_f\, i_q \quad (\text{SPM}, L_d = L_q)
+$$
+
+즉 토크를 제어하려면 **$i_q$를 알아야** 한다. 그런데 실제로 측정되는 것은 3상 전류 $i_a, i_b, i_c$뿐이므로,
+두 개의 변환을 **차례로** 적용해서 $i_q$를 얻는다.
+
+1. **Clarke 변환** : $i_a, i_b, i_c$ → $i_\alpha, i_\beta$ (고정된 직교 2축)
+2. **Park 변환** : $i_\alpha, i_\beta$ → $i_d, i_q$ (회전자와 같이 도는 2축)
+
+<iframe src="/assets/pmsm/torque-cross.html" width="100%" height="640" style="border:0;" loading="lazy" title="토크 = 자속 × 전류 애니메이션"></iframe>
+
+- 초록 화살표 ψ는 회전자 자석의 자속이고, 회전자와 함께 돈다. d축은 항상 ψ 방향이다.
+- 전류 벡터 i를 ψ와 **평행한 성분 $i_d$**와 **수직한 성분 $i_q$**로 나누면, 토크 막대는 $i_q$만 따라 움직인다.
+- **γ 자동 스윕**을 누르면 토크가 $\sin\gamma$ 모양으로 변하는 것을 볼 수 있다. γ = ±90°에서 최대, 0°·180°에서 0이다.
+
+---
+
+## 1. 준비: 상 값과 축 단위벡터
+
+- $f_a, f_b, f_c$ : 그 순간 각 상의 **값**(스칼라, 부호 있음, 시간에 따라 변함). 전류면 $i_a$, 전압이면 $v_a$.
+- $\hat{a}, \hat{b}, \hat{c}$ : 각 상 **권선 축 방향 단위벡터**(크기 1, 고정). 권선이 공간적으로 전기각 120° 간격으로 감겨 있으므로
+
+$$
+\hat{a} = (1,\ 0),\qquad
+\hat{b} = (\cos 120^\circ,\ \sin 120^\circ) = \left(-\tfrac12,\ \tfrac{\sqrt3}{2}\right),\qquad
+\hat{c} = (\cos 240^\circ,\ \sin 240^\circ) = \left(-\tfrac12,\ -\tfrac{\sqrt3}{2}\right)
+$$
+
+각 상의 벡터는 **값 × 축 방향**이다.
+
+$$
+\vec{f_a} = f_a\,\hat{a},\qquad \vec{f_b} = f_b\,\hat{b},\qquad \vec{f_c} = f_c\,\hat{c}
+$$
+
+> $f_c$가 음수인 순간에는 화살표가 c축 반대 방향(60°)을 향한다. 그래서 그림만 보면 60°로 보이지만,
+> 공식에는 **축 각도 240°**를 쓰고 $f_c$를 부호째 넣는다. $f_c\cos240^\circ = |f_c|\cos60^\circ$ 로 값은 같고,
+> 축 각도를 쓰면 $f_c$의 부호와 상관없이 항상 같은 식이 성립한다.
+
+### 120°는 두 종류다
+
+| | 의미 | 변환식에서 |
+|---|---|---|
+| 공간상 120° | 권선 축 배치 | $\cos120^\circ$ 등 **상수**로 들어감 |
+| 시간상 120° | 각 상 파형의 위상 지연 | $f_a, f_b, f_c$ **값 안에** 이미 들어 있음 |
+
+공간 120° 배치 권선에 시간 120° 차이 전류를 흘리면 합 벡터가 **크기 일정, 각속도 ω로 회전**한다(회전 자계).
+
+---
+
+## 2. Clarke 변환 (abc → αβ, 정지 좌표계)
+
+세 상 벡터를 더한 합 벡터를 **고정된 직교 두 축** $\hat{\alpha} = (1,0)$, $\hat{\beta} = (0,1)$에 내적한다.
+(교재에 따라 α, β를 $d^s, q^s$로 표기한다.)
+
+$$
+f_\alpha = k\left[f_a(\hat{a}\cdot\hat{\alpha}) + f_b(\hat{b}\cdot\hat{\alpha}) + f_c(\hat{c}\cdot\hat{\alpha})\right]
+$$
+
+$$
+f_\beta = k\left[f_a(\hat{a}\cdot\hat{\beta}) + f_b(\hat{b}\cdot\hat{\beta}) + f_c(\hat{c}\cdot\hat{\beta})\right]
+$$
+
+| 내적 | α축 (cos) | β축 (sin) |
+|---|---|---|
+| $\hat{a}$ | $\cos0^\circ = 1$ | $\sin0^\circ = 0$ |
+| $\hat{b}$ | $\cos120^\circ = -\tfrac12$ | $\sin120^\circ = +\tfrac{\sqrt3}{2}$ |
+| $\hat{c}$ | $\cos240^\circ = -\tfrac12$ | $\sin240^\circ = -\tfrac{\sqrt3}{2}$ |
+
+대입하면
+
+$$
+f_\alpha = k\left[f_a - \tfrac12 f_b - \tfrac12 f_c\right],\qquad
+f_\beta = k\,\tfrac{\sqrt3}{2}\,(f_b - f_c)
+$$
+
+### k 값
+
+$f_a + f_b + f_c = 0$ 이므로 $f_\alpha = \tfrac32 k\, f_a$.
+
+- $k = \tfrac23$ (**진폭 불변**) : $f_\alpha = f_a$, 진폭 보존. 실무에서 가장 흔함. 토크식의 $\tfrac32$가 이 기준.
+- $k = \sqrt{\tfrac23}$ (**전력 불변**) : 전력식 형태 보존, 토크식 계수가 1이 됨.
+
+$k = \tfrac23$ 일 때
+
+$$
+\boxed{f_\alpha = f_a,\qquad f_\beta = \tfrac{1}{\sqrt3}(f_b - f_c)}
+$$
+
+### 검산
+
+$f_a = \cos\omega t,\ f_b = \cos(\omega t - 120^\circ),\ f_c = \cos(\omega t + 120^\circ)$ 을 넣으면
+
+$$
+f_b - f_c = \sqrt3\,\sin\omega t \;\Rightarrow\; f_\alpha = \cos\omega t,\quad f_\beta = \sin\omega t
+$$
+
+크기 1로 일정하고 반시계로 도는 벡터. 단, **αβ축은 고정이므로 $f_\alpha, f_\beta$는 여전히 교류**다.
+
+### 사용 목적
+
+1. **변수 3개 → 2개** : 3상 합이 0이라 독립 변수는 2개뿐. 직교 2축으로 중복 없이 표현.
+2. **센서 2개로 충분** : $i_a, i_b$만 측정, $i_c = -i_a - i_b$. 이때 $i_\beta = (i_a + 2i_b)/\sqrt3$.
+3. **복소수(공간 벡터)로 취급** : $i_\alpha + j\,i_\beta$. 회전을 $e^{j\theta}$ 곱으로 처리(통신의 I/Q와 같은 구조).
+4. **SVPWM이 αβ 평면에서 동작** : 전압 벡터 선택에 그대로 사용.
+
+---
+
+## 3. Park 변환 (αβ → dq, 회전 좌표계)
+
+좌표축을 **회전자 전기각 $\theta_e$**만큼 돌린 축 $\hat{d} = (\cos\theta,\ \sin\theta)$, $\hat{q} = (-\sin\theta,\ \cos\theta)$ 에 다시 내적한다.
+
+$$
+f_d = f_\alpha\cos\theta + f_\beta\sin\theta,\qquad
+f_q = -f_\alpha\sin\theta + f_\beta\cos\theta
+$$
+
+전류 벡터와 dq축이 **같은 속도로 돌기 때문에**, dq축에서 보면 전류 벡터가 멈춰 있다. 정상상태에서 $i_d, i_q$는 **직류**가 된다.
+
+### 사용 목적
+
+1. **교류 → 직류** : PI 제어기로 정상상태 오차 없이 추종 가능. 통신에서 반송파를 곱해 기저대역으로 내리는 복조와 같은 원리($\theta_e$가 반송파 위상 역할).
+2. **토크와 자속 분리 제어**
+   - $i_q$ : 토크 생성, $T = \tfrac32 p\,\psi_f\, i_q$
+   - $i_d$ : 자속 강화/약화. 음의 $i_d$ → 약계자(고속 운전), IPM에서는 릴럭턴스 토크(MTPA)
+   - DC 모터의 전기자 전류/계자 전류 분리 제어를 교류 모터에서 구현 → FOC라는 이름의 유래
+3. **모델 단순화** : abc에서는 위치에 따라 변하는 인덕턴스가 dq에서는 상수 계수가 됨 → 제어기 설계가 쉬움.
+
+### 조건
+
+$\theta_e$를 정확히 알아야 한다. θ가 틀리면 $i_d$와 $i_q$가 섞여 토크 제어가 틀어진다.
+→ 엔코더, 홀 센서, 센서리스 관측기가 필요한 이유.
+
+---
+
+## 4. 교재 식의 각도 부호 (−2π/3, −4π/3)
+
+### 애니메이션으로 확인하기
+
+<iframe src="/assets/pmsm/clarke-park.html" width="100%" height="860" style="border:0;" loading="lazy" title="Clarke / Park 변환 애니메이션"></iframe>
+
+- **상 벡터 합** : $\tfrac23 f_a\hat{a},\ \tfrac23 f_b\hat{b},\ \tfrac23 f_c\hat{c}$ 를 꼬리-머리로 이으면 끝점이 전류 벡터에 도착한다.
+- **Clarke(αβ)** : 전류 벡터를 고정된 α, β축에 투영한 값. b축이 +120°, β(qˢ)축이 위쪽인 배치에서 $f_b > 0$ 이면 β 성분이 양수가 되는 것을 직접 확인할 수 있다.
+- **Park(dq)** : 회전자와 같이 도는 dʳ, qʳ축에 투영한 값. **회전자 시점**으로 바꾸면 전류 벡터가 멈춰 보이고, 아래 파형에서 dq만 평평한 직류가 된다.
+- **전류각 γ** : 90°면 $i_d = 0,\ i_q = 1$(전류 전부가 토크), 0°면 $i_q = 0$(토크 없음), 음수 쪽이면 $i_d < 0$(약계자).
+
+### 교재 식의 각도 부호
+
+일부 교재는 Clarke 식을 다음처럼 쓴다.
+
+$$
+f_d^s = k\left[f_a\cos 0 + f_b\cos\!\left(-\tfrac{2\pi}{3}\right) + f_c\cos\!\left(-\tfrac{4\pi}{3}\right)\right]
+$$
+
+이는 일반 Park 식 $\cos\theta,\ \cos(\theta - \tfrac{2\pi}{3}),\ \cos(\theta - \tfrac{4\pi}{3})$ 에 $\theta = 0$을 넣은 것이다.
+각도를 **(d축 각) − (상 축 각)** 방향으로 쟀기 때문에 음수가 붙을 뿐, 두 축 사이 각 크기는 120°, 240° 그대로다.
+
+- **cos** : 짝함수라 부호 무관 → d축 식은 그대로 맞다.
+- **sin** : 홀함수라 부호가 뒤집힌다. q축은 d축보다 90° 앞서므로
+
+$$
+\hat{b}\cdot\hat{q} = \cos\!\left(\theta + \tfrac{\pi}{2} - \tfrac{2\pi}{3}\right) = -\sin\!\left(\theta - \tfrac{2\pi}{3}\right)
+$$
+
+따라서 이 각도 표기로 q축을 쓰려면 **앞에 −k**가 붙어야 한다.
+
+$$
+f_q^s = -k\left[f_a\sin0 + f_b\sin\!\left(-\tfrac{2\pi}{3}\right) + f_c\sin\!\left(-\tfrac{4\pi}{3}\right)\right] = k\,\tfrac{\sqrt3}{2}(f_b - f_c)
+$$
+
+마이너스를 빠뜨리면 $f_q$ 부호가 뒤집힌다. 코드에서 이 부호가 틀리면 $i_q$가 반대로 나와 **토크 방향 반전 또는 전류 루프 발산(양의 피드백)**이 생긴다.
+교재를 볼 때 축 배치 그림과 식의 부호가 맞는지 반드시 확인할 것.
+
+---
+
+## 5. FOC 한 주기에서의 위치
+
+| 단계 | 내용 | 목적 |
+|---|---|---|
+| ① 측정 | ADC로 $i_a, i_b$ | |
+| ② Clarke | abc → αβ | 3개 → 2개, 직교 축 |
+| ③ Park | αβ → dq ($\theta_e$ 사용) | 교류 → 직류, 토크/자속 분리 |
+| ④ PI 제어 | $i_d^*$(보통 0), $i_q^* = T^*/K_t$ 추종 → $v_d, v_q$ | 직류라 오차 없이 추종 |
+| ⑤ 역Park | dq → αβ | 고정 좌표로 복귀 |
+| ⑥ SVPWM | αβ → 3상 듀티 | 인버터 구동 |
+
+```c
+/* 진폭 불변(k = 2/3) Clarke + Park */
+void clarke(float ia, float ib, float *ialpha, float *ibeta)
+{
+    *ialpha = ia;
+    *ibeta  = (ia + 2.0f * ib) * 0.57735027f;   /* 1/sqrt(3) */
+}
+
+void park(float ialpha, float ibeta, float sin_t, float cos_t, float *id, float *iq)
+{
+    *id =  ialpha * cos_t + ibeta * sin_t;
+    *iq = -ialpha * sin_t + ibeta * cos_t;
+}
+```
+
+---
+
+## 정리
+
+- **Clarke** : 3상을 다루기 쉬운 **고정된 직교 2축**으로 정리한다. 결과는 아직 교류.
+- **Park** : 회전자와 함께 도는 축으로 옮겨 **회전을 멈춰 보이게** 만든다. 결과는 직류이고, $i_q$는 토크, $i_d$는 자속을 담당한다.
+- 두 변환 모두 본질은 **"합 벡터를 원하는 축 단위벡터와 내적"**이다.

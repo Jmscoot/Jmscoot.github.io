@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarke / Park 변환 애니메이션</title>
+<style>
+:root{--tp:#1f1f1f;--ts:#666;--bd:#c8c8c8;--bg:#ffffff;--card:#f2f2f2;--sel:#e4e4e4}
+@media (prefers-color-scheme: dark){:root{--tp:#ececec;--ts:#a0a0a0;--bd:#555;--bg:#1b1b1e;--card:#2a2a2e;--sel:#3a3a3e}}
+body{margin:0;padding:12px;font-family:-apple-system,"Segoe UI","Noto Sans KR",sans-serif;background:var(--bg);color:var(--tp)}
+.wrap{max-width:720px;margin:0 auto}
+.row{display:flex;align-items:center;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.lab{font-size:13px;color:var(--ts);min-width:64px}
+.val{font-size:13px;font-weight:500;min-width:44px;text-align:right}
+button{font:inherit;font-size:13px;color:var(--tp);background:transparent;border:1px solid var(--bd);border-radius:8px;padding:6px 12px;cursor:pointer}
+button.on{background:var(--sel)}
+.chk{font-size:13px;color:var(--ts);display:flex;align-items:center;gap:4px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.m{background:var(--card);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.5}
+.m b{font-weight:600}
+input[type=range]{flex:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="row">
+<button id="play">일시정지</button>
+<button id="vS" class="on">고정자 시점</button>
+<button id="vR">회전자 시점</button>
+</div>
+<div class="row"><span class="lab">전류각 γ</span><input type="range" id="g" min="-180" max="180" step="1" value="90"><span class="val" id="gv">90°</span></div>
+<div class="row"><span class="lab">회전 속도</span><input type="range" id="sp" min="0.05" max="1" step="0.05" value="0.2"><span class="val" id="spv">0.20</span></div>
+<div class="row">
+<label class="chk"><input type="checkbox" id="cA" checked>상 벡터 합</label>
+<label class="chk"><input type="checkbox" id="cC" checked>Clarke(αβ)</label>
+<label class="chk"><input type="checkbox" id="cP" checked>Park(dq)</label>
+</div>
+<canvas id="vec" style="width:100%;height:340px;display:block"></canvas>
+<div class="grid"><div class="m" id="r1"></div><div class="m" id="r2"></div></div>
+<canvas id="wave" style="width:100%;height:300px;display:block"></canvas>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const C={a:'#D85A30',b:'#BA7517',c:'#D4537E',al:'#7F77DD',be:'#534AB7',d:'#1D9E75',q:'#0F6E56'};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim()||'#888';
+let TP,TS,BD;function colors(){TP=css('--tp');TS=css('--ts');BD=css('--bd')}colors();
+let playing=true,view='S',th=0,last=performance.now(),hist=[];const N=320;
+const vc=$('vec'),vx=vc.getContext('2d'),wc=$('wave'),wx=wc.getContext('2d');
+function fit(c,x,h){const d=devicePixelRatio||1,w=c.clientWidth;c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);return w}
+function arrow(x,x0,y0,x1,y1,col,lw){x.strokeStyle=col;x.fillStyle=col;x.lineWidth=lw;x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y1);x.stroke();const L=Math.hypot(x1-x0,y1-y0);if(L<6)return;const a=Math.atan2(y1-y0,x1-x0),h=8;x.beginPath();x.moveTo(x1,y1);x.lineTo(x1-h*Math.cos(a-0.4),y1-h*Math.sin(a-0.4));x.lineTo(x1-h*Math.cos(a+0.4),y1-h*Math.sin(a+0.4));x.closePath();x.fill()}
+function line(x,x0,y0,x1,y1,col,lw,dash){x.strokeStyle=col;x.lineWidth=lw;x.setLineDash(dash||[]);x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y1);x.stroke();x.setLineDash([])}
+function txt(x,s,px,py,col,al){x.fillStyle=col;x.font='12px sans-serif';x.textAlign=al||'center';x.textBaseline='middle';x.fillText(s,px,py)}
+function calc(){const g=$('g').value*Math.PI/180,e=th+g;const ia=Math.cos(e),ib=Math.cos(e-2*Math.PI/3),ic=Math.cos(e+2*Math.PI/3);const al=(2/3)*(ia-ib/2-ic/2),be=(ib-ic)/Math.sqrt(3);const d=al*Math.cos(th)+be*Math.sin(th),q=-al*Math.sin(th)+be*Math.cos(th);return{ia,ib,ic,al,be,d,q}}
+function drawVec(s){const W=fit(vc,vx,340),H=340,cx=W/2,cy=H/2,R=Math.min(W,H)*0.36;vx.clearRect(0,0,W,H);const ph=view==='R'?-th:0;const P=(x,y)=>{const X=x*Math.cos(ph)-y*Math.sin(ph),Y=x*Math.sin(ph)+y*Math.cos(ph);return[cx+X*R,cy-Y*R]};
+vx.strokeStyle=BD;vx.lineWidth=0.5;vx.beginPath();vx.arc(cx,cy,R,0,2*Math.PI);vx.stroke();
+[['a',0],['b',2*Math.PI/3],['c',4*Math.PI/3]].forEach(([n,a])=>{const[p,q]=P(1.25*Math.cos(a),1.25*Math.sin(a)),[m,o]=P(-0.3*Math.cos(a),-0.3*Math.sin(a));line(vx,m,o,p,q,C[n],1,[2,4]);const[lx,ly]=P(1.38*Math.cos(a),1.38*Math.sin(a));txt(vx,n+'축',lx,ly,C[n])});
+if($('cC').checked){let[p,q]=P(1.3,0),[m,o]=P(-1.3,0);line(vx,m,o,p,q,C.al,1);[p,q]=P(0,1.3);[m,o]=P(0,-1.3);line(vx,m,o,p,q,C.be,1);let[l1,l2]=P(1.32,-0.1);txt(vx,'α (dˢ)',l1,l2,C.al,'left');[l1,l2]=P(0.08,1.32);txt(vx,'β (qˢ)',l1,l2,C.be,'left')}
+if($('cP').checked){const dx=Math.cos(th),dy=Math.sin(th);let[p,q]=P(1.3*dx,1.3*dy),[m,o]=P(-1.1*dx,-1.1*dy);line(vx,m,o,p,q,C.d,1.5);[p,q]=P(-1.3*dy,1.3*dx);[m,o]=P(1.1*dy,-1.1*dx);line(vx,m,o,p,q,C.q,1.5);let[l1,l2]=P(1.45*dx,1.45*dy);txt(vx,'dʳ (자석)',l1,l2,C.d);[l1,l2]=P(-1.45*dy,1.45*dx);txt(vx,'qʳ',l1,l2,C.q)}
+const k=2/3,[fx,fy]=P(s.al,s.be),[ox,oy]=P(0,0);
+if($('cA').checked){let px=0,py=0;[['a',s.ia,0],['b',s.ib,2*Math.PI/3],['c',s.ic,4*Math.PI/3]].forEach(([n,v,a])=>{const nx=px+k*v*Math.cos(a),ny=py+k*v*Math.sin(a);const[x0,y0]=P(px,py),[x1,y1]=P(nx,ny);arrow(vx,x0,y0,x1,y1,C[n],2.5);px=nx;py=ny})}
+if($('cC').checked){const[ax,ay]=P(s.al,0),[bx,by]=P(0,s.be);line(vx,fx,fy,ax,ay,C.al,1,[3,3]);line(vx,fx,fy,bx,by,C.be,1,[3,3]);arrow(vx,ox,oy,ax,ay,C.al,3);arrow(vx,ox,oy,bx,by,C.be,3)}
+if($('cP').checked){const dx=Math.cos(th),dy=Math.sin(th);const[pdx,pdy]=P(s.d*dx,s.d*dy),[pqx,pqy]=P(-s.q*dy,s.q*dx);line(vx,fx,fy,pdx,pdy,C.d,1,[3,3]);line(vx,fx,fy,pqx,pqy,C.q,1,[3,3]);arrow(vx,ox,oy,pdx,pdy,C.d,3);arrow(vx,ox,oy,pqx,pqy,C.q,3)}
+arrow(vx,ox,oy,fx,fy,TP,2);txt(vx,'전류 벡터',fx+(fx-cx)*0.12,fy+(fy-cy)*0.12-10,TP)}
+function drawWave(){const W=fit(wc,wx,300),H=300;wx.clearRect(0,0,W,H);const sets=[['abc (3상 원본)',[['ia',C.a],['ib',C.b],['ic',C.c]]],['αβ (Clarke 후, 아직 교류)',[['al',C.al],['be',C.be]]],['dq (Park 후, 직류)',[['d',C.d],['q',C.q]]]];const ph=H/3;
+sets.forEach(([t,ks],i)=>{const y0=i*ph,mid=y0+ph/2+6,A=ph*0.36;line(wx,0,mid,W,mid,BD,0.5);txt(wx,t,4,y0+10,TS,'left');ks.forEach(([key,col])=>{wx.strokeStyle=col;wx.lineWidth=2;wx.beginPath();hist.forEach((h,j)=>{const x=W-(hist.length-1-j)*(W/N),y=mid-h[key]*A;j?wx.lineTo(x,y):wx.moveTo(x,y)});wx.stroke()})})}
+function readout(s){const f=v=>(v>=0?' ':'')+v.toFixed(2);$('r1').innerHTML='<b>abc</b><br>a '+f(s.ia)+' · b '+f(s.ib)+' · c '+f(s.ic)+'<br><b>αβ</b><br>α '+f(s.al)+' · β '+f(s.be);$('r2').innerHTML='<b>dq</b><br>d '+f(s.d)+' · q '+f(s.q)+'<br><b>회전자 각 θ</b><br>'+(((th*180/Math.PI)%360+360)%360).toFixed(0)+'°'}
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(playing)th+=2*Math.PI*$('sp').value*dt;const s=calc();if(playing||!hist.length){hist.push(s);if(hist.length>N)hist.shift()}drawVec(s);drawWave();readout(s);requestAnimationFrame(frame)}
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'일시정지':'재생'};
+$('vS').onclick=()=>{view='S';$('vS').classList.add('on');$('vR').classList.remove('on')};
+$('vR').onclick=()=>{view='R';$('vR').classList.add('on');$('vS').classList.remove('on')};
+$('g').oninput=e=>{$('gv').textContent=e.target.value+'°'};
+$('sp').oninput=e=>{$('spv').textContent=(+e.target.value).toFixed(2)};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',colors);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
