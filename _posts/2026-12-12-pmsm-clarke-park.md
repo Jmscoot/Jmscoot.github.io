@@ -100,8 +100,12 @@ $$
 즉 토크를 제어하려면 **$i_q$를 알아야** 한다. 그런데 실제로 측정되는 것은 3상 전류 $i_a, i_b, i_c$뿐이므로,
 두 개의 변환을 **차례로** 적용해서 $i_q$를 얻는다.
 
-1. **Clarke 변환** : $i_a, i_b, i_c$ → $i_\alpha, i_\beta$ (고정된 직교 2축)
-2. **Park 변환** : $i_\alpha, i_\beta$ → $i_d, i_q$ (회전자와 같이 도는 2축)
+1. **Clarke 변환** : $i_a, i_b, i_c$ → $i_\alpha, i_\beta$
+   - 좌표축 : 120° 간격의 고정된 3축(a, b, c) → 고정된 직교 2축(α, β)
+   - 신호 : 3상 교류 → 2상 교류
+2. **Park 변환** : $i_\alpha, i_\beta$ → $i_d, i_q$
+   - 좌표축 : 고정된 직교 2축(α, β) → 회전자와 같이 도는 직교 2축(d, q)
+   - 신호 : 2상 교류 → 직류 (정상상태 기준)
 
 <iframe src="/assets/pmsm/torque-cross.html" width="100%" height="640" style="border:0;" loading="lazy" title="토크 = 자속 × 전류 애니메이션"></iframe>
 
