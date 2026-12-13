@@ -62,8 +62,8 @@ document.documentElement.classList.toggle('dark',!!dark)}
 apply();
 try{new MutationObserver(apply).observe(parent.document.documentElement,{attributes:true,attributeFilter:['data-mode']})}catch(e){}
 if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',apply);
-function fit(){try{if(window.frameElement)window.frameElement.style.height=(document.documentElement.scrollHeight+4)+'px'}catch(e){}}
-window.addEventListener('load',fit);window.addEventListener('resize',fit);setTimeout(fit,300);
+var lastW=-1;function fit(){try{var f=window.frameElement,r=document.querySelector('.rf');if(!f||!r)return;var h=Math.ceil(r.getBoundingClientRect().height)+8;if(Math.abs(f.offsetHeight-h)>2)f.style.height=h+'px'}catch(e){}}
+window.addEventListener('load',fit);window.addEventListener('resize',function(){if(window.innerWidth!==lastW){lastW=window.innerWidth;fit()}});setTimeout(fit,300);
 })();
 (function(){
 var NS='http://www.w3.org/2000/svg',cx=150,cy=160,D=Math.PI/180;
