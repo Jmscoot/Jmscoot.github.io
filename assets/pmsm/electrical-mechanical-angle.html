@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전기각과 기계각 애니메이션</title>
+<style>
+:root{--t:#1f1f1f;--s:#6b6b6b;--ln:#9a9a9a;--sf:#fff;--acc-bg:#e6f1fb;--acc:#185fa5;color-scheme:light}
+html.dark{--t:#e6e6e6;--s:#a8a8a8;--ln:#777;--sf:#1b1b1b;--acc-bg:#0c447c;--acc:#b5d4f4;color-scheme:dark}
+html,body{margin:0;padding:0;background:transparent}
+.wrap{max-width:640px;margin:0 auto;padding:2px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--t)}
+svg{width:100%;height:auto;display:block}
+.th{fill:var(--t);font-size:14px;font-weight:600}
+.ts{fill:var(--s);font-size:12px}
+.ctl{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap;font-size:13px;color:var(--s)}
+button{background:transparent;color:var(--t);border:1px solid var(--ln);border-radius:6px;padding:3px 10px;cursor:pointer;font-size:13px}
+button.on{background:var(--acc-bg);color:var(--acc);border-color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<svg viewBox="0 0 550 300" role="img" aria-label="회전자를 2p조각으로 나눠 N과 S를 번갈아 배치하고 기계각과 전기각 관계를 보여주는 애니메이션">
+<polygon points="140,30 132,16 148,16" fill="var(--t)"/>
+<text class="ts" x="160" y="18" dominant-baseline="central">고정 기준점 (고정자 코일)</text>
+<g id="pz"></g>
+<circle cx="140" cy="160" r="14" fill="var(--sf)" stroke="#878787" stroke-width="0.5"/>
+<text class="th" x="300" y="50" dominant-baseline="central" style="font-size:18px">기계각 = 전기각 ÷ 극쌍수</text>
+<text class="ts" x="300" y="76" dominant-baseline="central">θ_m = θ_e ÷ p  (θ_e = p × θ_m)</text>
+<text class="th" x="300" y="112" dominant-baseline="central" id="live">0° = 0° ÷ 2</text>
+<text class="ts" x="300" y="150" dominant-baseline="central">조각 1개 = 극 1개</text>
+<text class="ts" x="300" y="170" dominant-baseline="central" id="l2">= 전기각 180° ÷ 2 = 기계각 90°</text>
+<text class="ts" x="300" y="196" dominant-baseline="central">N + S 한 쌍 = 전기각 360°</text>
+<text class="ts" x="300" y="216" dominant-baseline="central" id="l3">1회전 = 전기각 720° (2주기)</text>
+<text class="ts" x="300" y="250" dominant-baseline="central">기준점 아래 극</text>
+<text class="th" x="400" y="250" dominant-baseline="central" id="now">N</text>
+<text class="ts" x="300" y="272" dominant-baseline="central">지나간 쌍 수</text>
+<text class="th" x="400" y="272" dominant-baseline="central" id="pairs">0</text>
+</svg>
+<div class="ctl"><span>극쌍수 p</span>
+<button type="button" data-p="1">1 (2극)</button><button type="button" data-p="2" class="on">2 (4극)</button><button type="button" data-p="3">3 (6극)</button><button type="button" data-p="4">4 (8극)</button></div>
+<div class="ctl">
+<button type="button" id="pp">정지</button>
+<span>θ_m</span><input type="range" id="th" min="0" max="359" step="1" value="0" style="flex:1;min-width:100px">
+<span>속도</span><input type="range" id="sp" min="5" max="60" step="5" value="20" style="width:80px">
+</div>
+</div>
+<script>
+(function(){
+function apply(){var m=null;try{m=parent.document.documentElement.getAttribute('data-mode')}catch(e){}
+var dark=m?m==='dark':(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+document.documentElement.classList.toggle('dark',!!dark)}
+apply();
+try{new MutationObserver(apply).observe(parent.document.documentElement,{attributes:true,attributeFilter:['data-mode']})}catch(e){}
+if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',apply);
+})();
+(function(){
+var NS='http://www.w3.org/2000/svg',D=Math.PI/180,CX=140,CY=160,R=118;
+function $(id){return document.getElementById(id)}
+var pz=$('pz');
+function mk(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e}
+function pt(r,a){return[CX+r*Math.cos(a*D),CY-r*Math.sin(a*D)]}
+var p=2,th=0,play=true,last=performance.now(),sl=[];
+function build(){pz.innerHTML='';sl=[];
+for(var k=0;k<2*p;k++){var n=k%2===0;
+var path=mk('path',{fill:n?'#D85A30':'#7F77DD',stroke:'var(--sf)','stroke-width':2},pz);
+var t=mk('text',{'class':'th','text-anchor':'middle','dominant-baseline':'central',style:'fill:#fff'},pz);t.textContent=n?'N':'S';
+sl.push({path:path,t:t})}
+Array.prototype.forEach.call(document.querySelectorAll('[data-p]'),function(b){b.classList.toggle('on',+b.getAttribute('data-p')===p)});
+$('l2').textContent='= 전기각 180° ÷ '+p+' = 기계각 '+(+(180/p).toFixed(1))+'°';
+$('l3').textContent='1회전 = 전기각 '+(360*p)+'° ('+p+'주기)';
+draw()}
+function draw(){var span=360/(2*p);
+sl.forEach(function(s,k){var c=90+k*span+th,a1=c-span/2,a2=c+span/2;
+var q1=pt(R,a1),q2=pt(R,a2);
+s.path.setAttribute('d','M'+CX+' '+CY+'L'+q1[0].toFixed(1)+' '+q1[1].toFixed(1)+'A'+R+' '+R+' 0 '+(span>180?1:0)+' 0 '+q2[0].toFixed(1)+' '+q2[1].toFixed(1)+'Z');
+var tp=pt(R*0.62,c);s.t.setAttribute('x',tp[0]);s.t.setAttribute('y',tp[1]);
+var rel=((90-c)%360+540)%360-180;s.path.setAttribute('fill-opacity',Math.abs(rel)<span/2?1:0.55)});
+var m=Math.round(th)%360,eAll=Math.round(p*th);
+$('live').textContent=m+'° = '+eAll+'° ÷ '+p;
+$('now').textContent=(((p*th+90)%360)<180)?'N':'S';
+$('pairs').textContent=Math.floor((p*th+0.001)/360);
+$('th').value=m}
+Array.prototype.forEach.call(document.querySelectorAll('[data-p]'),function(b){b.onclick=function(){p=+b.getAttribute('data-p');build()}});
+var pp=$('pp'),sp=$('sp'),thS=$('th');
+function setPlay(v){play=v;pp.textContent=v?'정지':'재생'}
+pp.onclick=function(){setPlay(!play)};
+thS.oninput=function(){setPlay(false);th=+thS.value;draw()};
+if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)setPlay(false);
+function loop(now){var dt=(now-last)/1000;last=now;if(play){th=(th+(+sp.value)*dt)%360;draw()}requestAnimationFrame(loop)}
+build();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
