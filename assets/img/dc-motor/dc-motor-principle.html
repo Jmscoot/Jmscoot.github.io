@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DC 모터 동작 원리 애니메이션 (사각 코일)</title>
+<style>
+:root{--tp:#1f1f1f;--ts:#666;--ax:#9a9a9a;--bd:#c8c8c8;--bg:#ffffff;--sel:#e4e4e4;--coil:#b8732a;--cur:#f08c00;--f:#2f6fd6;--b:#e53935;--pos:#d9534f;--neg:#2f6fd6;--n:#e8743b;--s:#1fa37a;--shaft:#8a8a8a;--emf:#8e5bd6;--v:#1fa37a}
+@media (prefers-color-scheme: dark){:root{--tp:#ececec;--ts:#a0a0a0;--ax:#8a8a8a;--bd:#555;--bg:#1b1b1e;--sel:#3a3a3e;--coil:#e0a54c;--cur:#ffb340;--f:#6aa2ff;--b:#ff6b6b;--pos:#ff7a73;--neg:#6aa2ff;--n:#ff9a63;--s:#3fd1a0;--shaft:#9a9a9a;--emf:#b48cff;--v:#3fd1a0}}
+body{margin:0;padding:10px;font-family:-apple-system,"Segoe UI","Noto Sans KR",sans-serif;background:var(--bg);color:var(--tp)}
+.wrap{max-width:720px;margin:0 auto}
+.row{display:flex;align-items:center;gap:8px;margin:0 0 6px;flex-wrap:wrap}
+.lab{font-size:13px;color:var(--ts)}
+.val{font-size:13px;font-weight:500;min-width:44px}
+button{font:inherit;font-size:13px;color:var(--tp);background:transparent;border:1px solid var(--bd);border-radius:8px;padding:5px 12px;cursor:pointer}
+button:hover{background:var(--sel)}
+input[type=range]{width:120px}
+svg{width:100%;height:auto;display:block}
+.note{font-size:12px;color:var(--ts);margin:6px 0 0;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="row">
+  <button id="play">일시정지</button>
+  <span class="lab">속도</span><input id="spd" type="range" min="0.05" max="0.6" step="0.05" value="0.2">
+  <span class="lab">θ</span><span class="val" id="th">0°</span>
+  <span class="lab">토크</span><span class="val" id="tq">100%</span>
+</div>
+<svg viewBox="0 0 760 544" role="img" aria-label="사각 코일이 자석 사이에서 회전하는 DC 모터 동작 원리 애니메이션">
+  <defs>
+    <marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--b)"/></marker>
+    <marker id="mf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--f)"/></marker>
+    <marker id="mi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--cur)"/></marker>
+    <marker id="me" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--emf)"/></marker>
+    <marker id="mv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--v)"/></marker>
+    <marker id="max" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ax)"/></marker>
+  </defs>
+  <text x="16" y="24" font-size="15" font-weight="600" fill="var(--tp)">코일은 사각 고리: 두 긴 변의 전류가 반대라 힘도 반대 → 짝힘 → 토크</text>
+  <text x="16" y="44" font-size="11.5" fill="var(--ts)">비스듬히 위에서 본 3D 모습 · 회전축 = z (왼쪽 아래가 앞쪽 +z, 보는 사람 쪽) · 자기장 B = +x (N → S)</text>
+  <g id="mag"></g>
+  <g id="field"></g>
+  <g id="dyn"></g>
+  <g id="lbl"></g>
+  <!-- inset: cross-section seen from the front -->
+  <g transform="translate(662 120)">
+    <rect x="-82" y="-62" width="164" height="150" rx="8" fill="var(--bg)" stroke="var(--bd)"/>
+    <text x="0" y="-44" text-anchor="middle" font-size="11.5" fill="var(--ts)">앞(+z)에서 본 단면</text>
+    <line x1="-62" y1="12" x2="56" y2="12" stroke="var(--b)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#mb)"/>
+    <text x="0" y="78" text-anchor="middle" font-size="11" fill="var(--b)">B →</text>
+    <circle r="34" cy="12" fill="none" stroke="var(--ax)" stroke-dasharray="3 3"/>
+    <g id="inset"></g>
+  </g>
+  <rect x="16" y="430" width="728" height="106" rx="8" fill="none" stroke="var(--bd)"/>
+  <text id="t1" x="30" y="452" font-size="12.5" fill="var(--tp)"></text>
+  <text id="t2" x="30" y="474" font-size="12.5" fill="var(--tp)"></text>
+  <text id="t4" x="30" y="496" font-size="12.5" fill="var(--emf)"></text>
+  <text id="t3" x="30" y="522" font-size="12" fill="var(--ts)"></text>
+</svg>
+<p class="note">균일한 수평 자기장을 가정했다. 그래서 힘은 항상 위·아래 방향이고, 토크(짝힘의 모멘트)는 |cos θ|에 비례해 변한다. 코일 면이 수직(θ = 90°, 270°)일 때 토크가 0이 되고, 바로 그때 정류자 틈이 브러시를 지나며 전류 방향이 바뀐다. 실제 모터는 코일과 정류자 편을 여러 개 써서 토크를 평탄하게 만든다.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const S=82, CX=320, CY=250;            // scale and screen centre
+const ya=-30*Math.PI/180, pb=28*Math.PI/180;
+const ca=Math.cos(ya),sa=Math.sin(ya),cb=Math.cos(pb),sb=Math.sin(pb);
+function pj(x,y,z){const x1=x*ca+z*sa, z1=-x*sa+z*ca; const y2=y*cb-z1*sb; return [CX+S*x1, CY-S*y2];}
+const r=1.1, h=1.0, zc=h+0.5, rc=0.26;   // coil half-width, half-length, commutator z, radius
+function el(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e;}
+const pts=a=>a.map(p=>p.join(',')).join(' ');
+// magnets (static): visible faces +x, +y, +z
+function box(x0,x1,col,label){
+  const y0=-1.3,y1=1.3,z0=-h-0.1,z1=h+0.1,g=$('mag');
+  const F=(vs)=>el('polygon',{points:pts(vs.map(v=>pj(...v))),fill:col,'fill-opacity':'0.13',stroke:col,'stroke-width':'1.5'},g);
+  F([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]]);
+  F([[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]]);
+  F([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]]);
+  const [lx,ly]=pj((x0+x1)/2,0,z1);el('text',{x:lx,y:ly+7,'text-anchor':'middle','font-size':'20','font-weight':'600',fill:'var(--tp)'},g).textContent=label;
+}
+box(-2.3,-1.65,'var(--n)','N');box(1.65,2.3,'var(--s)','S');
+// field lines B = +x
+for(const [y,z] of [[0.8,-0.6],[-0.8,-0.6],[0.8,0.6],[-0.8,0.6]]){const a=pj(-1.6,y,z),b=pj(1.6,y,z);
+  el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'var(--b)','stroke-width':'1.5','stroke-dasharray':'5 4','marker-end':'url(#mb)'},$('field'));}
+{const [bx,by]=pj(1.55,-0.8,0.6);el('text',{x:bx,y:by+18,'text-anchor':'end','font-size':'12','font-weight':'600',fill:'var(--b)'},$('field')).textContent='B (+x)';}
+// dynamic parts
+const D=$('dyn');
+const shaft=el('line',{stroke:'var(--shaft)','stroke-width':'4','stroke-linecap':'round'},D);
+const loop=el('polygon',{fill:'var(--coil)','fill-opacity':'0.12',stroke:'none'},D);
+const coil=el('polyline',{fill:'none',stroke:'var(--coil)','stroke-width':'5','stroke-linejoin':'round'},D);
+const leadA=el('polyline',{fill:'none',stroke:'var(--coil)','stroke-width':'2.5'},D);
+const leadB=el('polyline',{fill:'none',stroke:'var(--coil)','stroke-width':'2.5'},D);
+const segA=el('polyline',{fill:'none','stroke-width':'5'},D), segB=el('polyline',{fill:'none','stroke-width':'5'},D);
+const brushP=el('line',{stroke:'var(--pos)','stroke-width':'7'},D), brushN=el('line',{stroke:'var(--neg)','stroke-width':'7'},D);
+const wireP=el('line',{stroke:'var(--pos)','stroke-width':'2','marker-end':'url(#mi)'},D), wireN=el('line',{stroke:'var(--neg)','stroke-width':'2','marker-end':'url(#mi)'},D);
+const iL=el('line',{stroke:'var(--cur)','stroke-width':'3','marker-end':'url(#mi)'},D), iR=el('line',{stroke:'var(--cur)','stroke-width':'3','marker-end':'url(#mi)'},D), iE=el('line',{stroke:'var(--cur)','stroke-width':'3','marker-end':'url(#mi)'},D);
+const eL=el('line',{stroke:'var(--emf)','stroke-width':'4','marker-end':'url(#me)'},D), eR=el('line',{stroke:'var(--emf)','stroke-width':'4','marker-end':'url(#me)'},D);
+const gL=el('line',{stroke:'var(--emf)','stroke-width':'1','stroke-dasharray':'2 3'},D), gR=el('line',{stroke:'var(--emf)','stroke-width':'1','stroke-dasharray':'2 3'},D);
+const vL=el('line',{stroke:'var(--v)','stroke-width':'2','stroke-dasharray':'4 3','marker-end':'url(#mv)'},D), vR=el('line',{stroke:'var(--v)','stroke-width':'2','stroke-dasharray':'4 3','marker-end':'url(#mv)'},D);
+const fL=el('line',{stroke:'var(--f)','stroke-width':'3.5','marker-end':'url(#mf)'},D), fR=el('line',{stroke:'var(--f)','stroke-width':'3.5','marker-end':'url(#mf)'},D);
+const L=$('lbl');
+const tx=(c,w)=>el('text',{'font-size':'12.5','font-weight':w||'600',fill:c},L);
+const lFL=tx('var(--f)'),lFR=tx('var(--f)'),lIL=tx('var(--cur)'),lIR=tx('var(--cur)'),lP=tx('var(--pos)'),lN=tx('var(--neg)'),lC=tx('var(--ts)','400'),lEL=tx('var(--emf)'),lER=tx('var(--emf)'),lV=tx('var(--v)'),lAx=tx('var(--ts)','400');
+// inset parts
+const I=$('inset');
+const inLine=el('line',{stroke:'var(--coil)','stroke-width':'3'},I);
+const inA=el('g',{},I), inB=el('g',{},I);
+const inEA=el('g',{},I), inEB=el('g',{},I);
+function symE(g,x,y,into,m){g.replaceChildren();if(m<0.08)return;el('circle',{cx:x,cy:y,r:'5.5',fill:'var(--bg)',stroke:'var(--emf)','stroke-width':'1.5'},g);
+  if(into){el('line',{x1:x-3,y1:y-3,x2:x+3,y2:y+3,stroke:'var(--emf)','stroke-width':'1.5'},g);el('line',{x1:x-3,y1:y+3,x2:x+3,y2:y-3,stroke:'var(--emf)','stroke-width':'1.5'},g);}
+  else el('circle',{cx:x,cy:y,r:'1.6',fill:'var(--emf)'},g);}
+const inFA=el('line',{stroke:'var(--f)','stroke-width':'2','marker-end':'url(#mf)'},I), inFB=el('line',{stroke:'var(--f)','stroke-width':'2','marker-end':'url(#mf)'},I);
+function sym(g,x,y,into){g.replaceChildren();el('circle',{cx:x,cy:y,r:'7',fill:'var(--bg)',stroke:'var(--tp)','stroke-width':'1.5'},g);
+  if(into){el('line',{x1:x-4,y1:y-4,x2:x+4,y2:y+4,stroke:'var(--tp)','stroke-width':'1.5'},g);el('line',{x1:x-4,y1:y+4,x2:x+4,y2:y-4,stroke:'var(--tp)','stroke-width':'1.5'},g);}
+  else el('circle',{cx:x,cy:y,r:'2',fill:'var(--tp)'},g);}
+const set=(e,a,b)=>{e.setAttribute('x1',a[0]);e.setAttribute('y1',a[1]);e.setAttribute('x2',b[0]);e.setAttribute('y2',b[1]);};
+const at=(e,p,dx,dy,anchor)=>{e.setAttribute('x',p[0]+(dx||0));e.setAttribute('y',p[1]+(dy||0));e.setAttribute('text-anchor',anchor||'start');};
+function arc3(c,half){const o=[];for(let k=0;k<=16;k++){const a=c-half+2*half*k/16;o.push(pj(rc*Math.cos(a),rc*Math.sin(a),zc));}return pts(o);}
+let th=200*Math.PI/180,playing=true,last=null;
+function draw(){
+  const ax=r*Math.cos(th), ay=r*Math.sin(th);           // side A position
+  const A=[ax,ay], B=[-ax,-ay];
+  const aLeft=ax<0;                                     // the side on the left carries current front -> back (-z)
+  const Lft=aLeft?A:B, Rgt=aLeft?B:A;
+  set(shaft,pj(0,0,-h-0.45),pj(0,0,zc+0.35));
+  coil.setAttribute('points',pts([pj(A[0],A[1],h),pj(A[0],A[1],-h),pj(B[0],B[1],-h),pj(B[0],B[1],h)]));
+  loop.setAttribute('points',pts([pj(A[0],A[1],h),pj(A[0],A[1],-h),pj(B[0],B[1],-h),pj(B[0],B[1],h)]));
+  // leads from the front ends of the coil to their commutator segments
+  const segPt=(c)=>[rc*Math.cos(c),rc*Math.sin(c)];
+  const sa=segPt(th), sbp=segPt(th+Math.PI);
+  leadA.setAttribute('points',pts([pj(A[0],A[1],h),pj(sa[0],sa[1],zc-0.12)]));
+  leadB.setAttribute('points',pts([pj(B[0],B[1],h),pj(sbp[0],sbp[1],zc-0.12)]));
+  const gap=0.25;
+  segA.setAttribute('points',arc3(th,Math.PI/2-gap)); segB.setAttribute('points',arc3(th+Math.PI,Math.PI/2-gap));
+  segA.setAttribute('stroke',aLeft?'var(--pos)':'var(--neg)'); segB.setAttribute('stroke',aLeft?'var(--neg)':'var(--pos)');
+  // brushes fixed at left (+) and right (-)
+  set(brushP,pj(-rc-0.04,0,zc),pj(-rc-0.34,0,zc)); set(brushN,pj(rc+0.04,0,zc),pj(rc+0.34,0,zc));
+  set(wireP,pj(-1.25,0,zc),pj(-rc-0.4,0,zc)); set(wireN,pj(rc+0.4,0,zc),pj(1.25,0,zc));
+  // current arrows: left side front->back, back end-turn left->right, right side back->front
+  set(iL,pj(Lft[0],Lft[1],0.65),pj(Lft[0],Lft[1],-0.05));
+  set(iR,pj(Rgt[0],Rgt[1],-0.05),pj(Rgt[0],Rgt[1],0.65));
+  // back-EMF: q v x B along each long side, opposite to the current, size ~ |cos th|
+  const em=Math.abs(Math.cos(th)), o=1.34;
+  set(eL,pj(Lft[0]*o,Lft[1]*o,-0.98),pj(Lft[0]*o,Lft[1]*o,-0.98+0.06+0.7*em));
+  set(eR,pj(Rgt[0]*o,Rgt[1]*o,-0.2),pj(Rgt[0]*o,Rgt[1]*o,-0.2-0.06-0.7*em));
+  set(gL,pj(Lft[0],Lft[1],-0.6),pj(Lft[0]*o,Lft[1]*o,-0.6));set(gR,pj(Rgt[0],Rgt[1],-0.55),pj(Rgt[0]*o,Rgt[1]*o,-0.55));
+  gL.setAttribute('opacity',em>0.08?1:0);gR.setAttribute('opacity',em>0.08?1:0);
+  eL.setAttribute('opacity',em>0.08?1:0);eR.setAttribute('opacity',em>0.08?1:0);
+  lEL.textContent=em>0.08?'e (⊙)':'';at(lEL,pj(Lft[0]*o,Lft[1]*o,-0.98+0.06+0.7*em),-8,16,'end');
+  lER.textContent=em>0.08?'e (⊗)':'';at(lER,pj(Rgt[0]*o,Rgt[1]*o,-0.2-0.06-0.7*em),8,-8,'start');
+  // rotation velocity v (tangential, CCW seen from the front) at the front of each side
+  const tg=(P)=>[-P[1]/r,P[0]/r];
+  const tL=tg(Lft),tR=tg(Rgt);
+  set(vL,pj(Lft[0],Lft[1],0.9),pj(Lft[0]+tL[0]*0.5,Lft[1]+tL[1]*0.5,0.9));
+  set(vR,pj(Rgt[0],Rgt[1],0.9),pj(Rgt[0]+tR[0]*0.5,Rgt[1]+tR[1]*0.5,0.9));
+  lV.textContent='v';at(lV,pj(Lft[0]+tL[0]*0.5,Lft[1]+tL[1]*0.5,0.9),-6,4,'end');
+  const m=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  const e0=m(Lft,Rgt,0.3),e1=m(Lft,Rgt,0.7);set(iE,pj(e0[0],e0[1],-h),pj(e1[0],e1[1],-h));
+  // forces at the middle of each long side (uniform field: left down, right up)
+  const mL=pj(Lft[0],Lft[1],-0.05), mR=pj(Rgt[0],Rgt[1],-0.05);
+  set(fL,pj(Lft[0],Lft[1]-0.12,-0.05),pj(Lft[0],Lft[1]-0.8,-0.05));
+  set(fR,pj(Rgt[0],Rgt[1]+0.12,-0.05),pj(Rgt[0],Rgt[1]+0.8,-0.05));
+  lFL.textContent='F ↓';at(lFL,pj(Lft[0],Lft[1]-0.62,-0.05),-10,0,'end');
+  lFR.textContent='F ↑';at(lFR,pj(Rgt[0],Rgt[1]+0.62,-0.05),10,0,'start');
+  lIL.textContent='I';at(lIL,pj(Lft[0],Lft[1],0.1),-4,-10,'end');
+  lIR.textContent='I';at(lIR,pj(Rgt[0],Rgt[1],0.1),4,-10,'start');
+  lP.textContent='+ 브러시';at(lP,pj(-1.25,0,zc),-6,4,'end');
+  lN.textContent='− 브러시';at(lN,pj(1.25,0,zc),6,4,'start');
+  lC.textContent='정류자';at(lC,pj(0,-rc,zc),0,26,'middle');
+  lAx.textContent='회전축';at(lAx,pj(0,0,-h-0.45),6,-6,'start');
+  // inset (front view, x right, y up): CCW rotation
+  const k=34, oy=12;
+  const ia=[ax*k,oy-ay*k], ib=[-ax*k,oy+ay*k];
+  set(inLine,ia,ib);
+  sym(inA,ia[0],ia[1],aLeft); sym(inB,ib[0],ib[1],!aLeft);
+  const il=aLeft?ia:ib, ir=aLeft?ib:ia;
+  set(inFA,[il[0],il[1]+9],[il[0],il[1]+30]); set(inFB,[ir[0],ir[1]-9],[ir[0],ir[1]-30]);
+  const em2=Math.abs(Math.cos(th));
+  symE(inEA,il[0]*0.55,oy+(il[1]-oy)*0.55,false,em2); symE(inEB,ir[0]*0.55,oy+(ir[1]-oy)*0.55,true,em2);
+  const deg=((th*180/Math.PI)%360+360)%360;
+  $('th').textContent=deg.toFixed(0)+'°';$('tq').textContent=(Math.abs(Math.cos(th))*100).toFixed(0)+'%';
+  $('t1').textContent='왼쪽 변: 전류가 앞→뒤 (I, L = −z, ⊗) · B = +x → F = I L × B = −y (아래)';
+  $('t2').textContent='오른쪽 변: 전류가 뒤→앞 (I, L = +z, ⊙) · B = +x → F = I L × B = +y (위)';
+  $('t4').textContent='역기전력 e (보라 화살표): 왼쪽 변 뒤→앞(⊙), 오른쪽 변 앞→뒤(⊗) · 둘 다 전류와 반대, 크기 ∝ ω|cos θ|';
+  $('t3').textContent='전류 경로: + 브러시 → 정류자 → 왼쪽 변(앞→뒤) → 뒤쪽 연결부 → 오른쪽 변(뒤→앞) → 정류자 → − 브러시';
+}
+function frame(t){
+  if(last!==null&&playing)th+=(t-last)/1000*2*Math.PI*(+$('spd').value);
+  last=t;draw();requestAnimationFrame(frame);
+}
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'일시정지':'재생'};
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실제 모터 모형에서 본 v × B: 토크와 역기전력</title>
+<style>
+:root{--tp:#1f1f1f;--ts:#666;--ax:#9a9a9a;--bd:#c8c8c8;--bg:#ffffff;--sel:#e4e4e4;--rotor:#e9e6e1;--pole-n:#e8743b;--pole-s:#1fa37a;--in:#f2b705;--out:#2f6fd6;--vm:#1fa37a;--f:#2f6fd6;--b:#e53935;--emf:#8e5bd6;--hl:#1f1f1f}
+@media (prefers-color-scheme: dark){:root{--tp:#ececec;--ts:#a0a0a0;--ax:#8a8a8a;--bd:#555;--bg:#1b1b1e;--sel:#3a3a3e;--rotor:#34322f;--pole-n:#ff9a63;--pole-s:#3fd1a0;--in:#ffcc33;--out:#6aa2ff;--vm:#3fd1a0;--f:#6aa2ff;--b:#ff6b6b;--emf:#b48cff;--hl:#ececec}}
+body{margin:0;padding:10px;font-family:-apple-system,"Segoe UI","Noto Sans KR",sans-serif;background:var(--bg);color:var(--tp)}
+.wrap{max-width:720px;margin:0 auto}
+.row{display:flex;align-items:center;gap:8px;margin:0 0 6px;flex-wrap:wrap}
+.lab{font-size:13px;color:var(--ts)}
+.val{font-size:13px;font-weight:500;min-width:44px}
+button{font:inherit;font-size:13px;color:var(--tp);background:transparent;border:1px solid var(--bd);border-radius:8px;padding:5px 12px;cursor:pointer}
+button:hover{background:var(--sel)}
+input[type=range]{width:120px}
+svg{width:100%;height:auto;display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="row">
+  <button id="play">일시정지</button>
+  <span class="lab">속도</span><input id="spd" type="range" min="0.05" max="0.6" step="0.05" value="0.2">
+  <span class="lab">도체 A 각도</span><span class="val" id="ang">0°</span>
+  <span class="lab">A의 B 크기</span><span class="val" id="bm">100%</span>
+</div>
+<svg viewBox="0 0 760 556" role="img" aria-label="실제 모터 단면에서 도체가 받는 두 로렌츠 힘: 전류 성분은 토크, 회전 성분은 역기전력">
+  <defs>
+    <marker id="mf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--f)"/></marker>
+    <marker id="mv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--vm)"/></marker>
+    <marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--b)"/></marker>
+    <marker id="max" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ax)"/></marker>
+  </defs>
+  <text x="16" y="24" font-size="15" font-weight="600" fill="var(--tp)">실제 모터 단면: 같은 도체에서 전류 성분은 토크를, 회전 성분은 역기전력을 만든다</text>
+  <text x="16" y="44" font-size="11.5" fill="var(--ts)">회전축 방향에서 본 단면 · 곡면 자극이라 공극의 B는 반지름 방향 · 도체(도선)는 회전축과 나란한 z 방향</text>
+
+  <g id="poles"></g>
+  <text x="248" y="266" text-anchor="middle" font-size="20" font-weight="600" fill="var(--tp)">N</text>
+  <text x="512" y="266" text-anchor="middle" font-size="20" font-weight="600" fill="var(--tp)">S</text>
+  <circle cx="380" cy="260" r="90" fill="var(--rotor)" stroke="var(--ax)"/>
+  <g id="bfield"></g>
+  <path d="M465 108A170 170 0 0 0 295 108" fill="none" stroke="var(--ax)" stroke-width="1.25" marker-end="url(#max)"/>
+  <text x="380" y="80" text-anchor="middle" font-size="11.5" fill="var(--ts)">회전 ω (반시계)</text>
+  <text x="380" y="396" text-anchor="middle" font-size="11" fill="var(--ts)">위·아래(자극 사이)는 B ≈ 0 → 이곳에서 정류</text>
+
+  <g id="cond"></g>
+
+  <!-- legend -->
+  <g font-size="11.5">
+    <circle cx="26" cy="104" r="8" fill="var(--in)" fill-opacity="0.3" stroke="var(--tp)"/><text x="40" y="108" fill="var(--tp)">⊗ 전류 지면 안으로</text>
+    <circle cx="26" cy="126" r="8" fill="var(--out)" fill-opacity="0.3" stroke="var(--tp)"/><text x="40" y="130" fill="var(--tp)">⊙ 전류 지면 밖으로</text>
+    <line x1="18" y1="148" x2="36" y2="148" stroke="var(--b)" stroke-width="2" marker-end="url(#mb)"/><text x="40" y="152" fill="var(--b)">B (반지름 방향)</text>
+    <line x1="18" y1="170" x2="36" y2="170" stroke="var(--vm)" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#mv)"/><text x="40" y="174" fill="var(--vm)">v 회전 속도</text>
+    <line x1="18" y1="192" x2="36" y2="192" stroke="var(--f)" stroke-width="2.5" marker-end="url(#mf)"/><text x="40" y="196" fill="var(--f)">F₁ = I L × B (토크)</text>
+    <circle cx="26" cy="214" r="7" fill="none" stroke="var(--emf)" stroke-width="2"/><text x="40" y="218" fill="var(--emf)">F₂ = q v × B (역기전력)</text>
+    <circle cx="26" cy="236" r="7" fill="var(--rotor)" stroke="var(--ax)"/><text x="40" y="240" fill="var(--ts)">전기자 철심</text>
+  </g>
+
+  <!-- explanation for highlighted conductor A -->
+  <rect x="16" y="412" width="728" height="132" rx="8" fill="none" stroke="var(--bd)"/>
+  <text x="30" y="434" font-size="13" font-weight="600" fill="var(--hl)">도체 A (굵은 테두리)에서 전하 속도의 두 성분</text>
+  <text id="l1" x="30" y="458" font-size="12.5" fill="var(--tp)"></text>
+  <text id="l2" x="30" y="480" font-size="12.5" fill="var(--tp)"></text>
+  <text id="l3" x="30" y="502" font-size="12.5" fill="var(--tp)"></text>
+  <text id="l4" x="30" y="526" font-size="12" fill="var(--ts)"></text>
+</svg>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const cx=380,cy=260,R=78;
+const el=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);(parent||$('cond')).appendChild(e);return e;};
+const P=(r,a)=>[cx+r*Math.cos(a),cy-r*Math.sin(a)];
+const rad=d=>d*Math.PI/180;
+// pole shoes (annulus sectors): N on the left (120..240 deg), S on the right (-60..60 deg)
+function sector(a0,a1,ri,ro){const [x0,y0]=P(ro,a0),[x1,y1]=P(ro,a1),[x2,y2]=P(ri,a1),[x3,y3]=P(ri,a0);
+  return `M${x0} ${y0}A${ro} ${ro} 0 0 0 ${x1} ${y1}L${x2} ${y2}A${ri} ${ri} 0 0 1 ${x3} ${y3}Z`;}
+el('path',{d:sector(rad(125),rad(235),116,150),fill:'var(--pole-n)','fill-opacity':'0.15',stroke:'var(--pole-n)','stroke-width':'2'},$('poles'));
+el('path',{d:sector(rad(-55),rad(55),116,150),fill:'var(--pole-s)','fill-opacity':'0.15',stroke:'var(--pole-s)','stroke-width':'2'},$('poles'));
+// radial B in the air gap: N -> rotor (inward) on the left, rotor -> S (outward) on the right
+for(const d of [145,162,180,198,215]){const [a,b]=P(114,rad(d)),[c,e]=P(93,rad(d));el('line',{x1:a,y1:b,x2:c,y2:e,stroke:'var(--b)','stroke-width':'2','marker-end':'url(#mb)'},$('bfield'));}
+for(const d of [-35,-18,0,18,35]){const [a,b]=P(93,rad(d)),[c,e]=P(114,rad(d));el('line',{x1:a,y1:b,x2:c,y2:e,stroke:'var(--b)','stroke-width':'2','marker-end':'url(#mb)'},$('bfield'));}
+
+// conductors
+function makeCond(hl){
+  const g=el('g',{});
+  const v=el('line',{stroke:'var(--vm)','stroke-width':'2','stroke-dasharray':'4 3','marker-end':'url(#mv)'},g);
+  const f=el('line',{stroke:'var(--f)','stroke-width':'3','marker-end':'url(#mf)'},g);
+  const emf=el('g',{},g);
+  const body=el('g',{},g);
+  const ring=el('circle',{r:'12',stroke:hl?'var(--hl)':'var(--tp)','stroke-width':hl?'3':'1.5'},body);
+  const sym=el('g',{},body);
+  const tag=hl?el('text',{'font-size':'12','font-weight':'600',fill:'var(--hl)'},g):null;
+  const etag=el('text',{'font-size':'11.5','font-weight':'600',fill:'var(--emf)','text-anchor':'middle'},g);
+  return {v,f,emf,body,ring,sym,tag,etag};
+}
+const A=makeCond(true), B=makeCond(false);
+function drawSym(g,into,color,size){g.replaceChildren();
+  if(into){const s=size*0.6;for(const [a,b,c,d] of [[-s,-s,s,s],[-s,s,s,-s]])el('line',{x1:a,y1:b,x2:c,y2:d,stroke:color,'stroke-width':'2'},g);}
+  else el('circle',{r:String(size*0.3),fill:color},g);}
+function Bmag(a){const c=Math.abs(Math.cos(a));return Math.min(1,Math.max(0,(c-0.25)/(0.5-0.25)));}
+function place(C,a,label){
+  const [x,y]=P(R,a);
+  const left=Math.cos(a)<0;                 // commutator: left half carries current into the page
+  const tx=-Math.sin(a),ty=-Math.cos(a);    // CCW tangent (screen coords)
+  const rx=Math.cos(a),ry=-Math.sin(a);     // outward radial (screen coords)
+  const bm=Bmag(a);
+  C.body.setAttribute('transform',`translate(${x} ${y})`);
+  C.ring.setAttribute('fill',left?'var(--in)':'var(--out)');C.ring.setAttribute('fill-opacity','0.3');
+  drawSym(C.sym,left,'var(--tp)',12);
+  // v: tangential, drawn just outside the conductor (always, rotation is constant)
+  const vx0=x+rx*20,vy0=y+ry*20;
+  C.v.setAttribute('x1',vx0);C.v.setAttribute('y1',vy0);C.v.setAttribute('x2',vx0+tx*34);C.v.setAttribute('y2',vy0+ty*34);
+  // F1 = I L x B: tangential (CCW) wherever B is present
+  const L=40*bm;
+  C.f.setAttribute('x1',x+tx*14);C.f.setAttribute('y1',y+ty*14);C.f.setAttribute('x2',x+tx*(14+L));C.f.setAttribute('y2',y+ty*(14+L));
+  C.f.setAttribute('opacity',bm>0.05?1:0);
+  // F2 = q v x B: along the conductor, opposite to the current (drawn inside, on the iron)
+  C.emf.replaceChildren();
+  if(bm>0.05){const ex=x-rx*30,ey=y-ry*30;const g=el('g',{transform:`translate(${ex} ${ey})`,opacity:String(bm)},C.emf);
+    el('circle',{r:'8',fill:'var(--bg)',stroke:'var(--emf)','stroke-width':'2'},g);drawSym(g.appendChild(document.createElementNS(NS,'g')),!left,'var(--emf)',9);}
+  C.etag.textContent=bm>0.05?(C.tag?'F₂ 역기전력':'F₂'):'';{const ex=x-rx*30,ey=y-ry*30,lt=ex<cx;C.etag.setAttribute('text-anchor',lt?'start':'end');C.etag.setAttribute('x',ex+(lt?12:-12));C.etag.setAttribute('y',ey+4);}C.etag.setAttribute('opacity',String(bm));
+  if(C.tag){C.tag.textContent=label;C.tag.setAttribute('x',x+rx*34-6);C.tag.setAttribute('y',y+ry*34+4);}
+  return {left,bm};
+}
+let th=rad(200),playing=true,last=null;
+function draw(){
+  const a=place(A,th,'A');place(B,th+Math.PI,'');
+  let deg=((th*180/Math.PI)%360+360)%360;
+  $('ang').textContent=deg.toFixed(0)+'°';$('bm').textContent=(a.bm*100).toFixed(0)+'%';
+  const cur=a.left?'−z (⊗, 지면 안으로)':'+z (⊙, 지면 밖으로)';
+  const emf=a.left?'+z (⊙)':'−z (⊗)';
+  const bdir=a.left?'반지름 안쪽 (N → 철심)':'반지름 바깥쪽 (철심 → S)';
+  $('l1').textContent=a.bm>0.05?`B 방향: ${bdir}`:'B: 자극 사이라 B ≈ 0';
+  if(a.bm>0.05){
+    $('l2').textContent=`① 도선을 따라가는 성분 = 전류 ${cur}  →  F₁ = I L × B = 접선(반시계) 방향  →  토크`;
+    $('l3').textContent=`② 회전과 함께 움직이는 성분 = v (접선)  →  F₂ = q v × B = ${emf}, 전류와 반대  →  역기전력`;
+  }else{
+    $('l2').textContent='① 자극 사이(B ≈ 0): 전류가 있어도 F₁ ≈ 0 → 토크 없음';
+    $('l3').textContent='② 자극 사이(B ≈ 0): v가 있어도 F₂ ≈ 0 → 역기전력 없음. 이 구간에서 정류자가 전류를 뒤집는다';
+  }
+  $('l4').textContent='두 힘 모두 같은 도체·같은 B·같은 외적에서 나오므로 비례 상수가 같다 (Kt = Ke = N·Φ)';
+}
+function frame(t){
+  if(last!==null&&playing)th+=(t-last)/1000*2*Math.PI*(+$('spd').value);
+  last=t;draw();requestAnimationFrame(frame);
+}
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'일시정지':'재생'};
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
