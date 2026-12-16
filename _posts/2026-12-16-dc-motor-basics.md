@@ -35,7 +35,7 @@ $$
 
 문제는 코일이 반 바퀴 돌면 각 변의 위치가 바뀌어 토크 방향이 뒤집힌다는 점이다. 그래서 반 바퀴마다 코일 전류 방향을 바꿔 줘야 계속 한 방향으로 돈다. 이 일을 하는 것이 정류자와 브러시다.
 
-<iframe src="jmscoot.github.io/assets/img/dc-motor/dc-motor-principle.html" width="100%" height="640" style="border:0;" loading="lazy" title="DC 모터 동작 원리 애니메이션"></iframe>
+<iframe src="/assets/img/dc-motor/dc-motor-principle.html" width="100%" height="640" style="border:0;" loading="lazy" title="DC 모터 동작 원리 애니메이션"></iframe>
 
 왼쪽 반에 온 도체에는 항상 전류가 들어가는 방향(⊗)으로, 오른쪽 반에 온 도체에는 나오는 방향(⊙)으로 흐른다. 그래서 힘이 왼쪽은 아래, 오른쪽은 위로 걸려 코일이 계속 반시계 방향으로 돈다.
 
@@ -99,7 +99,7 @@ $$
 - **물리적으로도 같은 상수다.** 토크는 전류(도선을 따라 움직이는 전하)가 자기장에서 받는 힘이고, 역기전력은 도선의 움직임 때문에 전하가 도선을 따라 밀리는 힘이다. 둘 다 같은 로렌츠 힘 F = q v × B에서 나온다. 전하 속도 중 도선을 따라가는 성분(전류)은 도선을 옆으로 밀어 토크를 만들고, 도선과 함께 옆으로 움직이는 성분(회전)은 전하를 도선 방향으로 밀어 역기전력을 만든다. 그래서 비례 상수는 같은 자속 결합 N·Φ 하나로 정해진다.
 - 실제 모터는 철손, 마찰, 자기 포화 때문에 측정한 Kt가 Ke보다 조금 작게 나오기도 한다. 이는 손실 때문이며 이상적인 변환 관계 자체는 Kt = Ke다.
 
-<iframe src="jmscoot.github.io/assets/img/dc-motor/lorentz-two-components.html" width="100%" height="620" style="border:0;" loading="lazy" title="실제 모터 단면에서 본 v × B: 토크와 역기전력 애니메이션"></iframe>
+<iframe src="/assets/img/dc-motor/lorentz-two-components.html" width="100%" height="620" style="border:0;" loading="lazy" title="실제 모터 단면에서 본 v × B: 토크와 역기전력 애니메이션"></iframe>
 
 기계 쪽은 관성 J, 점성 마찰 계수 b, 부하 토크 T_L로 쓴다. 따라서 회전 운동 방정식은(관성 × 각가속도 = 알짜 토크)이다.
 
