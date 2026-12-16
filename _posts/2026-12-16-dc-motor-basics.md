@@ -17,7 +17,7 @@ DC 모터는 직류 전원으로 회전력(토크)을 만드는 전동기다. �
 자기장 안에 놓인 도체에 전류가 흐르면 도체는 힘을 받는다(로렌츠 힘). 도체 길이 벡터 L(전류가 흐르는 방향, 크기는 도체 길이), 전류 I, 자속밀도 벡터 B에 대해 힘 벡터는 다음과 같다.
 
 $$
-\mathbf{F} = I\,\mathbf{L} \times \mathbf{B}, \qquad |\mathbf{F}| = B I L \sin\phi
+\mathbf{F} = I\*\mathbf{L} \times \mathbf{B}, \qquad |\mathbf{F}| = B I L \sin\phi
 $$
 
 φ는 L과 B 사이 각도이고, 둘이 수직이면 |F| = BIL이다. 방향은 오른손 법칙으로 정해진다. L에서 B 쪽으로 손가락을 감았을 때 엄지가 가리키는 방향이 F다.
