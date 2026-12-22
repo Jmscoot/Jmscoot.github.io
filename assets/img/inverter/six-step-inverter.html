@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3상 인버터 6-step 구동 애니메이션</title>
+<style>
+:root{--t:#1f1f1f;--s:#626262;--bg:#f0f0f0;--ln:#9a9a9a;--sf:#fff;--sel:#dcebfa;--P:#B26A00;--N:#1F6FBF;color-scheme:light}
+html.dark{--t:#e6e6e6;--s:#adadad;--bg:#2b2b2b;--ln:#777;--sf:#1b1b1e;--sel:#23405c;--P:#F0B040;--N:#6CB2F5;color-scheme:dark}
+html,body{margin:0;padding:0;background:transparent}
+#app{font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif;color:var(--t);padding:2px}
+svg{width:100%;height:auto;display:block}
+.tx{fill:var(--t);font-size:14px;font-weight:600}.ts{fill:var(--s);font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}.row>*{flex:1 1 300px;min-width:0}
+h2{font-size:15px;font-weight:600;margin:20px 0 6px}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--s)}
+button{background:transparent;color:var(--t);border:1px solid var(--ln);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:13px;font-family:inherit}
+button[aria-pressed=true]{background:var(--sel)}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;text-align:center}
+th{font-weight:400;font-size:12px;color:var(--s);padding:3px 0}td{padding:3px 0;border-top:1px solid var(--bg)}
+tbody tr{cursor:pointer}tbody tr.on td{background:var(--sel)}td button{padding:2px 6px}
+.lg{font-size:12px;color:var(--s);display:flex;flex-wrap:wrap;gap:2px 14px;margin:4px 0}
+#info{background:var(--bg);border-radius:6px;padding:8px 12px;margin-top:10px;min-height:42px}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="ctl">
+<button id="play" type="button">일시정지</button>
+<label for="spd">속도</label><input id="spd" type="range" min="1" max="10" step="1" value="4" style="width:110px">
+<span>표의 상태를 누르면 그 상태로 고정된다</span>
+</div>
+<div id="info"></div>
+<h2>① 인버터 스위칭과 상태표</h2>
+<div class="row">
+<svg viewBox="0 0 360 206" role="img" aria-label="스위칭 상태별 3상 인버터 회로와 전류 경로">
+<g stroke="var(--ln)" stroke-width="1.3" fill="none"><path d="M26 26V194M26 26H175M26 194H175M75 26V38M125 26V38M175 26V38M75 58V162M125 58V162M175 58V162M75 182V194M125 182V194M175 182V194M75 70H290M125 110H290M175 150H290M290 70V150"/></g>
+<g id="flow"></g>
+<rect x="18" y="65" width="16" height="5" fill="var(--sf)"/><rect x="18" y="147" width="16" height="5" fill="var(--sf)"/>
+<g stroke="var(--t)" stroke-width="2"><path d="M14 64H38M20 71H32M14 146H38M20 153H32"/></g>
+<g id="sw"></g>
+<g fill="var(--t)"><circle cx="26" cy="110" r="3"/><circle cx="75" cy="70" r="3"/><circle cx="125" cy="110" r="3"/><circle cx="175" cy="150" r="3"/><circle cx="290" cy="110" r="3"/></g>
+<text class="ts" x="34" y="114">n</text><text class="ts" x="286" y="168">s</text><text class="ts" x="41" y="66">½Vdc</text><text class="ts" x="41" y="148">½Vdc</text>
+<g id="ld"></g></svg>
+<div><table><thead><tr><th>SaSbSc</th><th>Van</th><th>Vbn</th><th>Vcn</th><th>Vas</th><th>Vbs</th><th>Vcs</th></tr></thead><tbody id="bd"></tbody></table></div>
+</div>
+<div class="lg"><span><b style="color:var(--P)">■</b> 위 스위치 ON (+)</span><span><b style="color:var(--N)">■</b> 아래 스위치 ON (−)</span><span>표와 그래프의 단위: Vdc</span></div>
+<h2>② 상전압 Vas, Vbs, Vcs</h2>
+<svg id="gr" viewBox="0 0 380 320" style="max-width:520px;margin:auto" role="img" aria-label="상전압 세 개의 6-step 파형. 현재 상태 구간이 강조된다"></svg>
+<h2>③ 고정자 코일과 회전자</h2>
+<div class="row">
+<svg viewBox="0 0 300 290" role="img" aria-label="3상 고정자 코일이 감긴 모터 단면과 회전자"><g id="st"></g><g id="ro"></g><g id="ve"></g></svg>
+<svg viewBox="0 0 300 290" role="img" aria-label="Y결선 고정자 코일의 전류 방향"><g id="yy"></g></svg>
+</div>
+<div class="lg"><span><b style="color:#D85A30">■</b> a상</span><span><b style="color:#1D9E75">■</b> b상</span><span><b style="color:#7F77DD">■</b> c상</span><span>⊙ 나오는 전류, ⊗ 들어가는 전류</span><span>굵은 화살표: 고정자 자계 방향</span><span>오른쪽: 같은 코일의 Y결선</span></div>
+</div>
+<script>
+(function(){
+function apply(){var m=null;try{m=parent.document.documentElement.getAttribute('data-mode')}catch(e){}
+var d=m?m==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d)}
+apply();
+try{new MutationObserver(apply).observe(parent.document.documentElement,{attributes:true,attributeFilter:['data-mode']})}catch(e){}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',apply);
+function fit(){try{var f=window.frameElement;if(!f)return;var h=Math.ceil(document.getElementById('app').getBoundingClientRect().height)+8;if(Math.abs(f.offsetHeight-h)>2)f.style.height=h+'px'}catch(e){}}
+addEventListener('load',fit);new ResizeObserver(fit).observe(document.getElementById('app'));
+})();
+(function(){
+var $=function(i){return document.getElementById(i)},D=Math.PI/180;
+var X=[75,125,175],Y=[70,110,150],nm=['a','b','c'],C=['#D85A30','#1D9E75','#7F77DD'];
+var T=['000','001','010','011','100','101','110','111'];
+var R=['101','100','110','010','011','001'],ANG={'100':0,'110':60,'010':120,'011':180,'001':240,'101':300};
+var cur='101',auto=true,run=true,frac=0,off=0,last=null,rot=-60*D,w=0;
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)run=false;
+function bits(s){return s.split('').map(Number)}
+function pv(s){var b=bits(s),t=b[0]+b[1]+b[2];return b.map(function(x){return 3*x-t})}
+function fr(v){return v===0?'0':(v<0?'−':'+')+(Math.abs(v)===1?'1/3':'2/3')}
+$('bd').innerHTML=T.map(function(s){return '<tr id="r'+s+'"><td><button type="button" aria-pressed="false" aria-label="상태 '+s+' 선택">'+s+'</button></td>'+bits(s).map(function(b){return '<td style="color:var(--'+(b?'P':'N')+')">'+(b?'+':'−')+'1/2</td>'}).join('')+pv(s).map(function(v){return '<td>'+fr(v)+'</td>'}).join('')+'</tr>'}).join('');
+var GX=58,GW=51,GY=[74,164,254],GS=14;
+function px(t){return GX+t*GW}
+(function(){
+var h='<rect id="gb" y="26" width="'+GW+'" height="268" fill="var(--sel)"/>';
+for(var i=0;i<=6;i++)h+='<path d="M'+px(i)+' 26V294" stroke="var(--ln)" stroke-width=".6" stroke-dasharray="2 4"/><text class="ts" x="'+px(i)+'" y="310" text-anchor="middle">'+i*60+'°</text>';
+R.forEach(function(s,i){h+='<text id="g'+s+'" class="ts" x="'+px(i+.5)+'" y="18" text-anchor="middle">'+s+'</text>'});
+GY.forEach(function(y,k){
+h+='<path d="M'+GX+' '+y+'H'+px(6)+'" stroke="var(--ln)"/><text class="tx" x="0" y="'+(y+5)+'" style="fill:'+C[k]+'">V'+nm[k]+'s</text>';
+[2,1,-1,-2].forEach(function(v){h+='<text class="ts" x="'+(GX-4)+'" y="'+(y-v*GS+4)+'" text-anchor="end" style="font-size:11px">'+fr(v)+'</text>'});
+var d='M'+GX+' '+(y-pv(R[0])[k]*GS);R.forEach(function(s,i){d+='V'+(y-pv(s)[k]*GS)+'H'+px(i+1)});
+h+='<path d="'+d+'" fill="none" stroke="'+C[k]+'" stroke-width="2" opacity=".5"/>'});
+$('gr').innerHTML=h+'<g id="gh"></g><path id="gc" stroke="var(--t)" stroke-width="1.3"/><g id="gd"></g>';
+})();
+var cx=150,cy=145;
+function P(r,a){return [cx+r*Math.cos(a*D),cy-r*Math.sin(a*D)]}
+function rp(a,r,t){var c=Math.cos(a*D),s=Math.sin(a*D);return (cx+r*c-t*s).toFixed(1)+' '+(cy-r*s-t*c).toFixed(1)}
+var coil=function(a,k){var h='';[1,-1].forEach(function(sd){h+='<path d="M'+rp(a,72,sd*15)+'L'+rp(a,104,sd*15)+'L'+rp(a,104,sd*33)+'L'+rp(a,72,sd*25)+'Z" fill="'+C[k]+'" fill-opacity=".25" stroke="'+C[k]+'" stroke-width="1.2"/>'});return h};
+function draw(){
+var b=bits(cur),v=pv(cur),zero=!(cur in ANG);
+$('flow').innerHTML=b.map(function(h,k){var c='var(--'+(h?'P':'N')+')',r=h?26:194;
+return '<path d="M'+X[k]+' '+r+'V'+Y[k]+'H290" fill="none" stroke="'+c+'" stroke-width="2"/>'+(zero?'':'<path class="f" data-d="'+(h?-1:1)+'" d="M26 110V'+r+'H'+X[k]+'V'+Y[k]+'H290V110" fill="none" stroke="'+c+'" stroke-width="'+(Math.abs(v[k])===2?6:4)+'" stroke-dasharray="5 9" stroke-linecap="round"/>')}).join('');
+$('sw').innerHTML=b.map(function(h,k){return [[38,58,h,'S'+nm[k]],[162,182,!h,'S̄'+nm[k]]].map(function(q){var on=q[2];return '<path d="M'+X[k]+' '+q[1]+'L'+(on?X[k]:X[k]-11)+' '+(on?q[0]:q[0]+3)+'" stroke="'+(on?'var(--'+(h?'P':'N')+')':'var(--s)')+'" stroke-width="'+(on?6:1.5)+'" stroke-linecap="round"/><text class="ts" x="'+(X[k]+8)+'" y="'+(q[0]+15)+'">'+q[3]+'</text>'}).join('')}).join('');
+$('ld').innerHTML=b.map(function(h,k){return '<rect x="222" y="'+(Y[k]-11)+'" width="36" height="22" rx="4" fill="var(--sf)" stroke="'+C[k]+'" stroke-width="1.5"/><text class="ts" x="240" y="'+(Y[k]+4)+'" text-anchor="middle">Z</text><text class="ts" x="298" y="'+(Y[k]+4)+'">V'+nm[k]+'s '+fr(v[k])+'</text>'}).join('');
+T.forEach(function(s){var r=$('r'+s);r.className=s===cur?'on':'';r.querySelector('button').setAttribute('aria-pressed',s===cur)});
+var i=R.indexOf(cur);
+$('gb').setAttribute('x',px(Math.max(i,0)));$('gb').style.display=zero?'none':'';
+R.forEach(function(s){$('g'+s).setAttribute('class',s===cur?'tx':'ts')});
+$('gh').innerHTML=v.map(function(q,k){var y=GY[k]-q*GS;return '<path d="M'+(zero?GX:px(i))+' '+y+'H'+(zero?px(6):px(i+1))+'" stroke="'+C[k]+'" stroke-width="5"/>'}).join('');
+var s='<path fill-rule="evenodd" d="M280 145A130 130 0 1 0 20 145A130 130 0 1 0 280 145ZM256 145A106 106 0 1 0 44 145A106 106 0 1 0 256 145Z" fill="var(--ln)" fill-opacity=".45"/>';
+for(var k=0;k<3;k++)[0,180].forEach(function(o){var a=k*120+o,q=v[k];
+s+='<path d="M'+rp(a,62,13)+'L'+rp(a,108,13)+'L'+rp(a,108,-13)+'L'+rp(a,62,-13)+'Z" fill="var(--ln)" fill-opacity=".45"/>'+coil(a,k);
+if(q){var S=(q>0)===(o===0),op=Math.abs(q)===2?1:.55;
+[1,-1].forEach(function(sd){var p=rp(a,90,sd*22).split(' ').map(Number),out=(q>0?1:-1)*sd*(o?-1:1)>0;
+s+='<g opacity="'+op+'"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="7" fill="var(--sf)" stroke="'+C[k]+'" stroke-width="1.8"/>'+(out?'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="2.6" fill="'+C[k]+'"/>':'<path d="M'+(p[0]-4)+' '+(p[1]-4)+'l8 8m0 -8l-8 8" stroke="'+C[k]+'" stroke-width="1.8"/>')+'</g>'});
+var m=P(74,a);s+='<text class="tx" x="'+m[0]+'" y="'+(m[1]+5)+'" text-anchor="middle" opacity="'+op+'">'+(S?'S':'N')+'</text>'}
+var l=P(118,a);s+='<text class="tx" x="'+l[0]+'" y="'+(l[1]+5)+'" text-anchor="middle">'+nm[k]+'</text>'});
+$('st').innerHTML=s;
+if(zero)$('ve').innerHTML='';else{var a=ANG[cur];$('ve').innerHTML='<path d="M'+rp(a,0,3)+'L'+rp(a,20,3)+'L'+rp(a,20,9)+'L'+rp(a,34,0)+'L'+rp(a,20,-9)+'L'+rp(a,20,-3)+'L'+rp(a,0,-3)+'Z" fill="var(--t)" stroke="var(--sf)" stroke-width="1.5"/>'}
+var y='';
+for(k=0;k<3;k++){var an=k*120,q2=v[k],wd=Math.abs(q2)===2?6:4;
+var d='M'+rp(an,112,0)+'L'+rp(an,88,0);for(var n=0;n<4;n++){d+='A7 9 '+(-an)+' 0 0 '+rp(an,88-14*(n+1),0)}d+='L'+rp(an,0,0);
+y+='<path d="'+d+'" fill="none" stroke="'+C[k]+'" stroke-width="2.2"/>';
+if(q2)y+='<path class="f" data-d="'+(q2>0?-1:1)+'" d="'+d+'" fill="none" stroke="'+C[k]+'" stroke-width="'+wd+'" stroke-dasharray="5 9" stroke-linecap="round"/>';
+var e=P(112,an),t=P(112,an);t=k===1?[t[0],14]:k===2?[t[0],262]:t;y+='<circle cx="'+e[0]+'" cy="'+e[1]+'" r="4" fill="var(--'+(b[k]?'P':'N')+')"/><text class="tx" x="'+t[0]+'" y="'+(k?t[1]:t[1]-12)+'" text-anchor="middle">'+nm[k]+' '+(b[k]?'(+)':'(−)')+'</text><text class="ts" x="'+t[0]+'" y="'+(k?t[1]+15:t[1]+20)+'" text-anchor="middle">V'+nm[k]+'s '+fr(q2)+'</text>'}
+$('yy').innerHTML=y+'<circle cx="150" cy="145" r="4" fill="var(--t)"/><text class="ts" x="146" y="172" text-anchor="end">s</text>';
+var up=b.map(function(h,k){return h?nm[k]:''}).join(''),dn=b.map(function(h,k){return h?'':nm[k]}).join('');
+$('info').innerHTML='<b>'+cur+'</b> '+(zero?'영전압: 세 단자의 전위가 같아 상전압이 모두 0이다. 6-step에서는 쓰지 않는 상태다.':'유효전압: 전류가 '+up.split('').join(', ')+'상으로 들어가 '+dn.split('').join(', ')+'상으로 나온다. 고정자 자계 방향 '+ANG[cur]+'°');
+frame();
+}
+function frame(){
+document.querySelectorAll('.f').forEach(function(e){e.setAttribute('stroke-dashoffset',(off*e.dataset.d).toFixed(1))});
+var i=R.indexOf(cur),x=i<0?null:px(i+frac),v=pv(cur);
+$('gc').setAttribute('d',x===null?'':'M'+x+' 26V294');
+$('gd').innerHTML=x===null?'':v.map(function(q,k){return '<circle cx="'+x+'" cy="'+(GY[k]-q*GS)+'" r="5" fill="'+C[k]+'" stroke="var(--sf)" stroke-width="1.5"/>'}).join('');
+$('ro').innerHTML='<g transform="rotate('+(-rot/D).toFixed(2)+' '+cx+' '+cy+')"><path d="M150 90A55 55 0 0 1 150 200Z" fill="#CF4B4B"/><path d="M150 90A55 55 0 0 0 150 200Z" fill="#4A7FC1"/><text x="195" y="150" text-anchor="middle" style="fill:#fff;font-size:15px;font-weight:600">N</text><text x="105" y="150" text-anchor="middle" style="fill:#fff;font-size:15px;font-weight:600">S</text></g>';
+}
+function step(dt){
+off=(off+dt*30)%14;
+var per=4/(+$('spd').value);
+frac+=dt/per;
+if(frac>=1){frac%=1;if(auto){cur=R[(R.indexOf(cur)+1)%6];draw()}}
+var n=Math.ceil(dt/.004),h=dt/n,K=Math.max(60,700/(per*per)),B=1.5*Math.sqrt(K);
+for(var j=0;j<n;j++){var tq=0;
+if(cur in ANG){var e=ANG[cur]*D-rot;e=Math.atan2(Math.sin(e),Math.cos(e));tq=K*(Math.abs(e)>3.1?.05:Math.sin(e))}
+w+=(tq-B*w)*h;rot+=w*h}
+}
+function loop(t){if(!run){last=null;return}if(last!==null){step(Math.min((t-last)/1000,.05));frame()}last=t;requestAnimationFrame(loop)}
+function label(){$('play').textContent=!run?'재생':auto?'일시정지':'6-step 연속 재생'}
+function start(){if(!run){run=true;last=null;requestAnimationFrame(loop)}}
+$('play').onclick=function(){if(run&&auto)run=false;else{if(!auto){auto=true;frac=0;if(!(cur in ANG))cur=R[0];draw()}start()}label()};
+T.forEach(function(s){$('r'+s).onclick=function(){cur=s;auto=false;frac=0;draw();start();label()}});
+window.__t={step:step,frame:frame,get:function(){return{cur:cur,rot:rot/D,w:w}}};
+draw();label();if(run)requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
