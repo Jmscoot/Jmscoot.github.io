@@ -4,7 +4,6 @@ title: "3상 인버터(6 step 구동 방식)"
 date: 2026-12-22 23:30:00 +0900
 categories: [임베디드, 모터]
 tags: [인버터, 6-step, 3상, pmsm, 모터제어]
-math: true
 ---
 
 ## 1. 3상 인버터란
